@@ -1,7 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync as read, writeFileSync as write, mkdirSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { hash } from './edition.mjs';
+import { currentImage, priorImages } from '../src/usb/finish.mjs';
+import { transport } from '../src/syx.mjs';
+import { catalog, hash } from './edition.mjs';
 import { prepare } from './recipe.mjs';
 import { page } from './page.mjs';
 import { zip } from '../src/archive.mjs';
@@ -14,6 +16,12 @@ const editor = flags[0] === '--editor' ? flags[1] : undefined;
 if (!reference || flags.length !== (editor ? 2 : 0)) {
   throw Error('Expected CORE_ROOT DT_SYX DN_SYX REFERENCE_DIR [--with-control] [--editor EDITOR_SYX]');
 }
+await import('../tests/usb-update.mjs');
+const main = Buffer.from(transport(read(join(reference, 'DigiDuo.syx')), 20, catalog.layout).main);
+const marker = main.indexOf('DKIMGID1');
+if (marker < 0 || marker !== main.lastIndexOf('DKIMGID1') ||
+    main.subarray(marker + 8, marker + 16).toString('hex') !== currentImage)
+  throw Error('The USB installer does not identify the supplied firmware.');
 const inputs = [dt, dn, reference];
 const release = ['.nojekyll', 'index.html', 'LICENSE', 'NOTICE', 'source.zip'];
 const files = [
@@ -38,6 +46,7 @@ const files = [
     'worker',
   ].map((n) => 'src/' + n + '.mjs'),
   ...['setup.html','prestage.mjs','setup.mjs','connection.mjs','finish.mjs','browser.mjs','install.mjs','restore.mjs','os.mjs','restart.mjs','site.mjs'].map(n => 'src/usb/' + n),
+  'tests/usb-update.mjs',
   'tools/setup.mjs',
   'tools/maintenance.json',
   'tools/maintenance.mjs',
@@ -86,6 +95,8 @@ if (editor)
 for (const { id, folder, output, exact = false, preview } of variants) {
   const { manifest, packed, pin, archive } = await prepare(inputs, engine, exact, preview);
   const html = page(manifest, packed, pin, exact);
+  for (const id of [currentImage, ...priorImages])
+    if (!html.includes(id)) throw Error('Missing firmware ID in USB builder: ' + id);
   mkdirSync(folder, { recursive: true });
   const entries = [
     { name: '.nojekyll', data: Buffer.alloc(0) },

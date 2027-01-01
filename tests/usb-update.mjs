@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { installMode } from '../src/usb/install.mjs';
-import { currentImage, samples } from '../src/usb/finish.mjs';
+import { currentImage, priorImages, samples } from '../src/usb/finish.mjs';
 
 const previous = '01f955ba3a2f4ce3';
 const session = {
@@ -11,9 +11,19 @@ const session = {
   rpc: type => new TextEncoder().encode(type === 1 ? '\0Digitakt II\0' : '1.17\0'),
 };
 const device = fields => ({...session, info: () => ({...session.info(), ...fields})});
-for (const image_id of [previous, '53c9a3b24c422937', '3c9ca53d7082bd92'])
-  assert.equal(await installMode(device({image_id})), 'update');
-assert.equal(await installMode(device({image_id: currentImage})), true);
+// Append every new release or hardware trial here before distributing it.
+// Keep this independent of the installer so a dropped ID fails the build.
+const supported = [
+  '3c1d0251694ddaa7', 'cb7480a7ae35a4fa', 'ec8ad796ded4a4a0',
+  'e8aa508bdf4b1724', 'ad0e491d5ab8d290', '109e53357f483acd',
+  '65a06c2ebfe02f1d', '2e10bd6e411a9dc0', '458ede948240bc18',
+  '3c9ca53d7082bd92', '0384f5c0d3d49c3e', 'fca9b2d3a417daec',
+  '53c9a3b24c422937', previous, '66bf67b835cc7f49',
+];
+assert.deepEqual([currentImage, ...priorImages].sort(), [...supported].sort(),
+  'USB upgrade coverage changed. Preserve earlier builds and register new images.');
+for (const image_id of supported)
+  assert.equal(await installMode(device({image_id})), image_id === currentImage ? true : 'update', image_id);
 for (const fields of [{image_id: 'unknown'}, {fw_id: null}, {runtime: 0}])
   await assert.rejects(installMode(device(fields)), /doesn’t recognise/);
 await assert.rejects(installMode(device({card_read_only: true})), /storage/);
