@@ -147,6 +147,18 @@ aside { margin-bottom: 18px; }
 #usb-percent { font-variant-numeric: tabular-nums; }
 #usb-progress { display: block; margin-top: 10px; }
 #installer #usb-safety { margin: 14px 0 0; font-size: 15px; }
+#installer.restoring {
+  --restore-gutter: clamp(18px, 5vw, 30px);
+  width: min(510px, 92%);
+}
+#installer.restoring .dhead { padding: 16px var(--restore-gutter) 8px; }
+#installer.restoring .dbody { padding: 0 var(--restore-gutter) var(--restore-gutter); }
+#installer.restoring .close { flex: none; border-radius: 50%; }
+#installer.restoring #usb-info { margin-bottom: 20px; }
+#installer.restoring .primary { margin-top: 20px; }
+#installer.restoring .meter:has(#usb-status:empty):has(#usb-percent:empty) { display: none; }
+#stock-picker { display: block; font-weight: 600; }
+#stock-picker:not([hidden]) + .meter { margin-top: 12px; }
 #stock-file { display: block; width: 100%; margin-top: 8px; color: var(--body-text); }
 #stock-file::file-selector-button {
   border-radius: 6px; border: 1px solid var(--line); color: var(--text);

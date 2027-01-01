@@ -215,16 +215,17 @@ async function check() {
 }
 function open(restore) {
   restoring = restore;
+  panel.classList.toggle('restoring', restore);
   percent.textContent = '';
   title.textContent = restore ? 'Restore stock OS' : 'Install DigiDuo 0.1';
   safety.textContent = restore ? 'Keep power and USB connected through all restarts. Do not close this page.' : 'Keep power and USB connected.';
   picker.hidden = alt.hidden = meter.hidden = true;
   safety.hidden = true;
-  info.textContent = restore ? 'Connect your Digitakt II in USB MIDI mode. Close other MIDI apps.'
+  info.textContent = restore ? 'Back up your projects and samples. Connect your Digitakt II in USB MIDI mode and close other MIDI apps.'
     : warning;
   if (!restore) info.append(restart);
   status.classList.remove('error-text');
-  status.textContent = restore ? 'Back up projects and samples first. Use the original stock image.' : 'Use USB MIDI mode.';
+  status.textContent = restore ? '' : 'Use USB MIDI mode.';
   button(action, restore ? 'Connect' : 'Connect Digitakt II', check);
   if (!window.isSecureContext || !navigator.requestMIDIAccess) {
     action.hidden = true;
@@ -248,7 +249,7 @@ input.onchange = async () => {
     const verified = await images(await selectedFile(file, [STOCK_INPUT]));
     if (input.files[0] !== file || !panel.open) return;
     source = verified;
-    status.textContent = 'Stock OS 1.17 file verified. Back up your projects and samples first.';
+    status.textContent = 'Stock OS 1.17 file verified.';
     action.disabled = false;
   } catch {
     if (input.files[0] !== file) return;
