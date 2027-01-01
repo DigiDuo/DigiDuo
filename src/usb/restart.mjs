@@ -24,7 +24,8 @@ export async function waitImage(session, target, recover, {
       if (error.changedPort) throw error;
       // A port can disappear in the middle of a read. Web MIDI may give
       // a plain Error until the same port comes back after restart.
-      if (target !== 'ready' && !['timeout', 'link'].includes(error.kind) && !error.reconnecting)
+      if (target !== 'ready' && target !== 'stock' &&
+          !['timeout', 'link'].includes(error.kind) && !error.reconnecting)
         throw error;
     }
     await pause();

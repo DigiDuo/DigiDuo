@@ -88,6 +88,12 @@ function progress(label, n, total, part) {
   meter.hidden = !total;
   meter.removeAttribute('aria-valuetext');
   if (total) { meter.max = total; meter.value = n; }
+  if (restoring && label === 'Waiting for stock OS 1.17') {
+    title.textContent = 'Finishing restore';
+    info.textContent = 'Press YES on your Digitakt II if prompted. USB may disconnect while it restarts.';
+    status.textContent = 'Waiting for stock OS 1.17…';
+    return;
+  }
   const prompt = (restoring && label.startsWith('Waiting for')) || label.startsWith('Writing OS');
   status.textContent = prompt ? 'Press YES on the Digitakt II if prompted. Waiting for restart…'
     : label + (total ? ' · ' + Math.floor(100*n/total) + '%' : '…');
@@ -136,9 +142,12 @@ async function run(keep = false) {
     }
     progress('Checking files');
     if (restoring) {
-      const result = await device.restore(progress, review, keep);
-      status.textContent = result === 'clean' ? 'Stock OS 1.17 confirmed. Packages and settings cleared. Samples kept.'
-        : 'Stock OS 1.17 confirmed. Existing +Drive files kept.';
+      const { result, confirmed } = await device.restore(progress, review, keep);
+      title.textContent = confirmed ? 'Stock OS restored' : 'Check your Digitakt II';
+      info.textContent = confirmed ? '' : 'Press YES if prompted and let the Digitakt II finish restarting.';
+      status.textContent = !confirmed ? 'When the main screen returns, check that DIGIDUO no longer appears in Settings.'
+        : result === 'clean' ? 'Stock OS 1.17 confirmed. Packages and settings cleared. Samples kept.'
+          : 'Stock OS 1.17 confirmed. Existing +Drive files kept.';
     } else {
       const loaded = await device.run(files, PINS, SAMPLE_WASM, progress, review).catch(error => {
         if (error.commitUnconfirmed) return 'unconfirmed';

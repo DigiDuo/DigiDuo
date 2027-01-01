@@ -150,7 +150,13 @@ export async function recovery(session, source) {
   async function send(temporary, progress) {
     const current = await identify(session, true);
     check(current?.image_id === state?.image_id, 'Device changed. Reconnect.');
-    await restoreImage(session, temporary ? source.temporary : source.stock, progress, temporary);
+    try {
+      await restoreImage(session, temporary ? source.temporary : source.stock, progress, temporary);
+    } catch (error) {
+      // After the final commit the device may restart before USB delivers its reply.
+      // Continue to read-only confirmation. Transfer failures still stop the restore.
+      if (temporary || !error.commitUnconfirmed) throw error;
+    }
   }
   return {
     stage,

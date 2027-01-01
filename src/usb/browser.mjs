@@ -8,12 +8,12 @@ export { images } from './restore.mjs';
 export async function connect(source) {
   const { session, transport, same } = await openSession();
   const close = () => transport.close();
-  async function wait(target, progress) {
+  async function wait(target, options) {
     await waitImage(session, target, async () => {
       same();
       await transport.recover();
       same();
-    }, { progress });
+    }, options);
   }
   try {
     if (source) {
@@ -31,8 +31,13 @@ export async function connect(source) {
           }
           const result = keep ? await state.stockOnly(progress) : await state.run(progress, review);
           progress('Waiting for stock OS 1.17');
-          await wait('stock');
-          return result;
+          try {
+            await wait('stock', { timeout: 30000 });
+            return { result, confirmed: true };
+          } catch {
+            // The restore was sent. Do not offer to resend it when USB cannot confirm startup.
+            return { result, confirmed: false };
+          }
         },
       };
     }
@@ -43,7 +48,7 @@ export async function connect(source) {
       async waitForStartup(progress) {
         // Installation is autonomous. A returning port is only for confirmation.
         await new Promise(resolve => setTimeout(resolve, 1500));
-        await wait('ready', progress);
+        await wait('ready', { progress });
       },
       async run(files, pins, wasm, progress, review) {
         const plan = await prepare(files, pins, Uint8Array.from(atob(wasm), ch => ch.charCodeAt(0)));
