@@ -73,11 +73,7 @@ h1 svg { display: block; width: clamp(185px, 24vw, 260px); margin: auto; }
 #firmware-risk li + li { margin-top: 8px; }
 #prerequisite .primary { margin-top: 28px; }
 #workspace:focus, #os-title:focus { outline: none; }
-.credit {
-  display: inline-block; font-weight: 500; color: var(--body-text);
-  text-decoration: underline var(--forest); text-decoration-thickness: 2px; text-underline-offset: 4px;
-}
-.credit:hover { color: var(--text); }
+.credit { display: inline-block; font-weight: 500; }
 .start-os { margin: 10px auto 0; font-size: 16px; color: var(--soft); text-wrap: balance; }
 .start-os strong { color: var(--text); white-space: nowrap; }
 #keep-packages { margin-top: 14px; }
@@ -86,7 +82,7 @@ nav, .links { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap
 nav { align-items: center; }
 nav button, nav a { display: inline-flex; align-items: center; min-height: 40px; text-decoration: none; }
 .disclaimer { margin: 2px auto; text-wrap: balance; font-size: 11px; }
-.under, nav :hover { text-decoration: underline; text-underline-offset: 3px; }
+.under:not(.link-accent), nav :hover { text-decoration: underline; text-underline-offset: 3px; }
 dialog {
   width: min(580px, 93%); max-height: 85svh;
   padding: 0; overflow-wrap: anywhere;

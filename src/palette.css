@@ -20,13 +20,12 @@ body { background: var(--paper); color: var(--text); }
 ::selection { color: white; background: var(--forest); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .link-accent {
-  padding-inline: 5px;
-  border-radius: 4px;
-  background: var(--forest);
-  color: white;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  color: var(--body-text);
+  text-decoration: underline var(--forest);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }
+.link-accent:hover { color: var(--text); }
 .primary {
   padding: 14px 32px; border-radius: 9px; font-weight: 650;
   background: var(--forest); color: white; text-decoration: none;
