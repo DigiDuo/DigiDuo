@@ -57,7 +57,7 @@ header { margin-bottom: clamp(12px, 10svh - 50px, 52px); }
 #features-title { margin-block: 0 14px; line-height: 1.25; }
 .features { display: grid; gap: 12px; margin-block: 0 22px; text-align: left; }
 .features > div { display: grid; gap: 1px; }
-.features dt { font-size: 20px; color: var(--forest); }
+.features dt { font-size: 20px; color: color-mix(in srgb, var(--forest) 40%, var(--accent)); }
 .features dd { margin: 0; font-size: 19px; line-height: 1.45; color: var(--text); text-wrap: pretty; }
 h1 { margin: 0 0 11px; }
 h1 svg { display: block; width: clamp(185px, 24vw, 260px); margin: auto; }

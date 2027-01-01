@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; img-src data:; worker-src blob:; script-src 'sha256-uVJ3dxClsK4nY7Vod0c8H5Cwip/q6t3AfDygH4dk0CI=' 'sha256-st7a9uJIM48GX04HeSzm3GA20UL9cB4O6giSofaF2qI=' 'wasm-unsafe-eval'; style-src 'sha256-thNJnYHmxYVG49EJpMpeb5ub2M/XcQgv0SffUN6N+io='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; img-src data:; worker-src blob:; script-src 'sha256-uVJ3dxClsK4nY7Vod0c8H5Cwip/q6t3AfDygH4dk0CI=' 'sha256-st7a9uJIM48GX04HeSzm3GA20UL9cB4O6giSofaF2qI=' 'wasm-unsafe-eval'; style-src 'sha256-sHpiT6rB/APEDu7q2VjCvH30woLlr3g6ee2Qblna/xY='">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow,noarchive">
@@ -111,7 +111,7 @@ header { margin-bottom: clamp(12px, 10svh - 50px, 52px); }
 #features-title { margin-block: 0 14px; line-height: 1.25; }
 .features { display: grid; gap: 12px; margin-block: 0 22px; text-align: left; }
 .features > div { display: grid; gap: 1px; }
-.features dt { font-size: 20px; color: var(--forest); }
+.features dt { font-size: 20px; color: color-mix(in srgb, var(--forest) 40%, var(--accent)); }
 .features dd { margin: 0; font-size: 19px; line-height: 1.45; color: var(--text); text-wrap: pretty; }
 h1 { margin: 0 0 11px; }
 h1 svg { display: block; width: clamp(185px, 24vw, 260px); margin: auto; }
