@@ -56,14 +56,13 @@ header { margin-bottom: clamp(12px, 10svh - 50px, 52px); }
 #features-title, .credit { font-size: clamp(20px, 3vw, 24px); }
 #features-title { margin-block: 0 14px; line-height: 1.25; }
 .features { display: grid; gap: 12px; margin-block: 0 22px; text-align: left; }
-#features-title, #intro .features { margin-inline: calc(var(--inset) + 1px); }
 .features > div { display: grid; gap: 1px; }
-.features dt { font-size: 20px; color: var(--accent); }
+.features dt { font-size: 20px; color: var(--forest); }
 .features dd { margin: 0; font-size: 19px; line-height: 1.45; color: var(--text); text-wrap: pretty; }
 h1 { margin: 0 0 11px; }
 h1 svg { display: block; width: clamp(185px, 24vw, 260px); margin: auto; }
 #firmware-risk {
-  margin: 0 0 20px; text-align: left; font-size: 17px; line-height: 1.4;
+  margin-block: 0 20px; text-align: left; font-size: 17px; line-height: 1.4;
   padding: var(--inset); border: 1px solid var(--line);
   background: var(--panel); border-radius: 12px; color: var(--body-text);
 }
