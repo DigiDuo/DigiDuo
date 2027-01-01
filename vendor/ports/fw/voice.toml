@@ -543,3 +543,34 @@ devices = ["dt2"]
 mark = "D"
 users = ["core/voice-pool"]
 doc = "The clear of a step a held live-recorded note passes: a module may skip it for a track (redo the three pushes, call (a4) or not, exit 1)."
+
+[[site]]
+name = "cf.voice.site.event"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "e17112316e2cef97a3ebdd4ec57cc849", offset = 0x2f2, len = 6 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "DT2 1.17 event dispatch before consuming a0. a4 is the current group, its +8 head is read at 0x4002dfee. The stock loop advances the global group head only after freeing the last event."
+
+[[site]]
+name = "cf.voice.site.event_end"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "e17112316e2cef97a3ebdd4ec57cc849", offset = 0x2c8, len = 6 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "DT2 1.17 normal exit from event drain into the block's remaining work, also used when the next group is not due."
+
+[[hook]]
+name = "cf.voice.hook.event"
+site = "cf.voice.site.event"
+cpu = "cf"
+mode = "replace"
+tail = true
+exits = ["cf.voice.site.event + 6", "cf.voice.site.event_end"]
+regs = { in = ["a0", "a4", "a6"], clobbers = ["d0", "d3", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/voice-pool"]
+doc = "Leave a live synth burst queued when this block already has its share. Otherwise redo the event type comparison."

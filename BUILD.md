@@ -1,4 +1,4 @@
-# Building and maintaining DigiDuo 0.1.1
+# Building and maintaining DigiDuo 0.1.2
 
 For the standard USB installation, see the [README](README.md).
 
@@ -59,6 +59,10 @@ The firmware script uses the DT2 devtest patch set. It makes no device
 connection. The builder fixes the release hashes and stops if a component
 differs. For modified builds, review the new hashes and update the catalogue
 and any changed machine layout ranges in tools/routes.json before packaging.
+For each new release or hardware trial, run `node tools/register-image.mjs "$REFERENCE_DIR/DigiDuo.syx"`
+after updating the catalogue, then rebuild the page. Registration checks the pinned
+firmware, adds the outgoing build to USB updates and extends the compatibility test.
+The build checks each supported upgrade path and the ID in the generated page.
 The generated website is in docs/. Serve all five files together.
 
 The software licence grants no rights to Elektron firmware or trademarks.

@@ -47,6 +47,7 @@ const files = [
   ].map((n) => 'src/' + n + '.mjs'),
   ...['setup.html','prestage.mjs','setup.mjs','connection.mjs','finish.mjs','browser.mjs','install.mjs','restore.mjs','os.mjs','restart.mjs','site.mjs'].map(n => 'src/usb/' + n),
   'tests/usb-update.mjs',
+  'tools/register-image.mjs',
   'tools/setup.mjs',
   'tools/maintenance.json',
   'tools/maintenance.mjs',

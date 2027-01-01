@@ -38,8 +38,8 @@ function check(ok, message) {
   if (!ok) throw Error(message);
 }
 
-export const currentImage = '66bf67b835cc7f49';
-export const priorImages = ['01f955ba3a2f4ce3', '53c9a3b24c422937', 'fca9b2d3a417daec', '0384f5c0d3d49c3e', '3c9ca53d7082bd92', '458ede948240bc18', '2e10bd6e411a9dc0', '65a06c2ebfe02f1d', '109e53357f483acd', 'ad0e491d5ab8d290', 'e8aa508bdf4b1724', 'ec8ad796ded4a4a0', 'cb7480a7ae35a4fa', '3c1d0251694ddaa7'];
+export const currentImage = 'fc112a71c5dcc0d0';
+export const priorImages = ['7be58ba7d88b90d5', '19116c260e58af58', '519d3d8c413a4c7b', '24db7aa837cf40c0', 'd3972e27f6e5dfd6', '66bf67b835cc7f49', '01f955ba3a2f4ce3', '53c9a3b24c422937', 'fca9b2d3a417daec', '0384f5c0d3d49c3e', '3c9ca53d7082bd92', '458ede948240bc18', '2e10bd6e411a9dc0', '65a06c2ebfe02f1d', '109e53357f483acd', 'ad0e491d5ab8d290', 'e8aa508bdf4b1724', 'ec8ad796ded4a4a0', 'cb7480a7ae35a4fa', '3c1d0251694ddaa7'];
 function runtime(info, allowPrevious = false) {
   check(
     info.port === 'dt2' &&

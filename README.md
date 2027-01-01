@@ -1,4 +1,4 @@
-# DigiDuo 0.1.1
+# DigiDuo 0.1.2
 
 DigiDuo adds four Digitone II synth machines to the Digitakt II.
 

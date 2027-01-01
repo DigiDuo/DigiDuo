@@ -127,3 +127,28 @@ voice_pool_pass_clear_hook:
     jsr     (%a4)
 2:
     jmp     vp_pass_clear_site+8
+
+| At dispatch a0 is the first unconsumed event. Keep the stock group and
+| its tail intact so next block resumes in order without copying events.
+    .globl voice_pool_event_hook
+voice_pool_event_hook:
+    move.l  vp_live_count,%d0
+    cmpi.l  #2,%d0
+    blo.s   1f
+    lea     -8(%sp),%sp
+    movem.l %d1/%a1,(%sp)
+    move.l  %a0,-(%sp)
+    jsr     vp_live_synth
+    addq.l  #4,%sp
+    movea.l -0x64(%a6),%a0  | the C callee can reuse its argument slot
+    movem.l (%sp),%d1/%a1
+    lea     8(%sp),%sp
+    tst.l   %d0
+    beq.s   1f
+    move.l  %a0,8(%a4)
+    jmp     vp_event_end
+1:
+    moveq   #2,%d3
+    move.l  (%a0),%d0
+    cmp.l   %d0,%d3
+    jmp     vp_event_site+6

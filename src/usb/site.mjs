@@ -76,7 +76,7 @@ function progress(label, n, total, part) {
       const firmware = part === 2;
       title.textContent = firmware ? 'Installing firmware' : 'Preparing Digitakt II';
       info.textContent = firmware ? 'Press YES on your Digitakt II if prompted.' : '';
-      status.textContent = firmware ? 'Sending DigiDuo 0.1.1…' : label + '…';
+      status.textContent = firmware ? 'Sending DigiDuo 0.1.2…' : label + '…';
       // Two measured transfer ranges, with preparation and startup on either side.
       showProgress(firmware ? 50 + 40 * n / total : 5 + 45 * n / total);
     } else {
@@ -199,7 +199,7 @@ async function fail(error, connecting = false) {
 }
 async function check() {
   lock(true);
-  if (!restoring) title.textContent = 'Install DigiDuo 0.1.1';
+  if (!restoring) title.textContent = 'Install DigiDuo 0.1.2';
   safety.hidden = !restoring;
   status.classList.remove('error-text');
   status.textContent = 'Checking Digitakt II…';
@@ -216,7 +216,7 @@ async function check() {
       button(action, maintenance ? 'Continue restoration' : 'Restore stock OS', () => run());
       if (maintenance) button(alt, 'Return to stock without cleanup', () => run(true));
     } else {
-      status.textContent = device.resume ? 'DigiDuo 0.1.1 detected.'
+      status.textContent = device.resume ? 'DigiDuo 0.1.2 detected.'
         : device.update ? 'This updates the OS. Save any backup offered.'
         : 'DigiDuo will replace the current OS.';
       button(action, device.resume ? 'Check and repair' : device.update ? 'Update DigiDuo' : 'Install DigiDuo', () => run());
@@ -227,7 +227,7 @@ function open(restore) {
   restoring = restore;
   panel.classList.toggle('restoring', restore);
   percent.textContent = '';
-  title.textContent = restore ? 'Restore stock OS' : 'Install DigiDuo 0.1.1';
+  title.textContent = restore ? 'Restore stock OS' : 'Install DigiDuo 0.1.2';
   safety.textContent = restore ? 'Keep power and USB connected through all restarts. Do not close this page.' : 'Keep power and USB connected.';
   picker.hidden = alt.hidden = meter.hidden = true;
   safety.hidden = true;

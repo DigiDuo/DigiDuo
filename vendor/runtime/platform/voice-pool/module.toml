@@ -59,6 +59,9 @@ vp_vec_resize = "cf.voice.fn.vec_resize"
 vp_vel_set_all = "cf.voice.fn.vel_set_all"
 vp_reset_site = "cf.voice.site.reset_notes"
 vp_pass_clear_site = "cf.voice.site.rec_pass_clear"
+vp_kit = "cf.seq.value.kit"
+vp_event_site = "cf.voice.site.event"
+vp_event_end = "cf.voice.site.event_end"
 vp_on_site = "cf.voice.site.note_on"
 vp_gate_site = "cf.voice.site.seq_gate"
 vp_gate_skip = "cf.voice.site.seq_gate_skip"
@@ -202,3 +205,11 @@ resource = "cf.voice.site.rec_chord"
 [[info]]
 name = "voice_pool_info"
 symbol = "voice_pool_info"
+
+[[op]]
+op = "hook"
+hook = "cf.voice.hook.event"
+to = "voice_pool_event_hook"
+
+[[claim]]
+resource = "cf.voice.site.event"

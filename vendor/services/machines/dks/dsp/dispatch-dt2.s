@@ -1055,10 +1055,15 @@ _dv_gcheck:
     IF NE R4 = PASS R6;
     R13 = 0;
     R9 = 0x7fffffff;
+    // Pipeline the next load with the magnitude check, including the last
+    // sample separately so the guard never reads beyond the block.
+    R4 = R4 - 1;
+    R0 = DM(I0, M6);
     LCNTR = R4, DO _dv_gchk UNTIL LCE;
-        R0 = DM(I0, M6);
         R0 = R0 AND R9;
-_dv_gchk: R13 = MAX(R13, R0);
+_dv_gchk: R13 = MAX(R13, R0), R0 = DM(I0, M6);
+    R0 = R0 AND R9;
+    R13 = MAX(R13, R0);
     R0 = 0x41000000;                      // 8.0
     COMP(R13, R0);
     IF GT JUMP _dv_gfault;
@@ -1459,7 +1464,8 @@ _dv_ctrk:
     // the parameter words: knob ADM_PARAM_SLOTi of the track, until a slot of 255 or, past the first DV_SLOTS_ALWAYS, a knob whose range
     // the row does not declare (row word 2 + knob; the buffer's other words stay 0). None for a machine whose DSP map fills the track's DSP block
     // (finding 184): the block's word 21 names its type, and such a voice reads its values there, never the parameter words.
-    R2 = DM(_dv_g + 12);
+    // Borrowed slots use the source track's DSP map, as the machine does.
+    R2 = DM(_dv_in + DK_IN_TRACK);
     R3 = 96;                              // DK_EXT_PARAM_BYTES
     R2 = R2 * R3 (SSI);
     R3 = _dk_ext_param;
@@ -1612,11 +1618,24 @@ _dv_rback:
     F6 = F6 * F3;
     R3 = DM(_dv_g + 20);
     I1 = R3;
+    // A steady gain is the common case during sustained polyphony.
+    R6 = PASS R6;
+    IF NE JUMP _dv_gain_ramp;
+    I0 = R3;
+    R3 = DM(I0, M6);
+    LCNTR = 31, DO _dv_flat UNTIL LCE;
+        F2 = F3 * F5, R3 = DM(I0, M6);
+_dv_flat: DM(I1, M6) = R2;
+    F2 = F3 * F5;
+    DM(I1, M6) = R2;
+    JUMP _dv_gain_stereo;
+_dv_gain_ramp:
     LCNTR = 32, DO _dv_gain_loop UNTIL LCE;
         F5 = F5 + F6;
         R3 = DM(0, I1);
         F3 = F3 * F5;
 _dv_gain_loop: DM(I1, M6) = R3;
+_dv_gain_stereo:
     R3 = DK_STEREO;
     R3 = R0 AND R3;
     IF EQ JUMP _dv_gain_done;

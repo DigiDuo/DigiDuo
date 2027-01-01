@@ -5028,6 +5028,26 @@ mark = "D"
 rule = "fw/voice:cf_func"
 
 [[anchor]]
+name = "cf.voice.site.event"
+cpu = "cf"
+kind = "code"
+addr = 0x4002dffe
+len = 6
+sha256 = "08469dad8af4c8ea73476494865f42c53d0a7569e06c714f96562a9ad10f98cf"
+mark = "D"
+rule = "fw/voice:cf_func"
+
+[[anchor]]
+name = "cf.voice.site.event_end"
+cpu = "cf"
+kind = "code"
+addr = 0x4002dfd4
+len = 6
+sha256 = "66caa075e681ba52b88d9a675fa752c1b89d0e482ec338f46927552e7a13d738"
+mark = "D"
+rule = "fw/voice:cf_func"
+
+[[anchor]]
 name = "cf.voice.site.frame_end"
 cpu = "cf"
 kind = "code"
@@ -6730,6 +6750,12 @@ name = "cf.view.hook.ui_loop"
 site = "cf.view.site.ui_loop"
 mode = "retarget"
 clobbers = ["ccr"]
+
+[[hook]]
+name = "cf.voice.hook.event"
+site = "cf.voice.site.event"
+mode = "replace"
+clobbers = ["d0", "d3", "ccr"]
 
 [[hook]]
 name = "cf.voice.hook.frame_end"

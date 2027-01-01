@@ -146,7 +146,11 @@ static uint16_t g_gap[16][GAP_LEN / 2]; /* the stock slice bounds of each slot *
 static uint8_t g_lnote[16];        /* the transposed note of each track's last note-on */
 /* Shadow of the stock frame: the words and the sound block of each track. */
 static uint16_t g_sw[16][NWORDS];
-static uint16_t g_ss[16][SOUND_LEN / 2];
+/* Match the frame's halfword offset so the interior uses aligned longwords. */
+typedef struct {
+    uint16_t pad, sound[SOUND_LEN / 2], end_pad;
+} sound_shadow;
+static sound_shadow g_ss[16] __attribute__((aligned(4)));
 
 /* Slice bounds are six halfwords at an even offset in the shared
    frame. Keep halfword access, as for the adjacent pitch fields. */
@@ -160,20 +164,18 @@ static inline void copy_gap(volatile uint16_t *dst, const volatile uint16_t *src
     dst[5] = src[5];
 }
 
-/* The sound starts on a halfword boundary. Copy eight words per iteration
-   in both directions, retaining volatile access to the shared frame. */
+/* DT2 frame + 0xda is two bytes past a longword boundary. Leave the
+   two ends as halfwords. Never read or write an adjacent slot. */
+typedef uint32_t copy_word __attribute__((may_alias));
 static inline void copy_sound(volatile uint16_t *dst, const volatile uint16_t *src)
 {
-    for (uint32_t i = 0; i < SOUND_LEN / 2; i += 8) {
-        dst[i] = src[i];
-        dst[i + 1] = src[i + 1];
-        dst[i + 2] = src[i + 2];
-        dst[i + 3] = src[i + 3];
-        dst[i + 4] = src[i + 4];
-        dst[i + 5] = src[i + 5];
-        dst[i + 6] = src[i + 6];
-        dst[i + 7] = src[i + 7];
-    }
+    volatile copy_word *out = (volatile copy_word *)(dst + 1);
+    const volatile copy_word *in = (const volatile copy_word *)(src + 1);
+    dst[0] = src[0];
+#pragma GCC unroll 23
+    for (uint32_t i = 0; i < SOUND_LEN / 4 - 1; ++i)
+        out[i] = in[i];
+    dst[SOUND_LEN / 2 - 1] = src[SOUND_LEN / 2 - 1];
 }
 
 /* Diagnostics, read by the device test: the last 32 note starts {block, track, slot, note, how}, the counts and the per-slot state. */
@@ -269,6 +271,31 @@ static uint32_t held_key(uint32_t t, int8_t note)
 #define EV_PRIO 0x14
 #define EV_TYPE 4
 #define PRIO_SEQ 1
+/* The next DSP frame is sent at the start of the following interrupt.
+   Bound live synth work here, before the stock per-note processing.
+   Pattern trigs (including chord lists) keep their original block. */
+/* Two live events use the spare time of the next block as well.
+   The event hook checks this counter before consuming the list head. */
+uint32_t vp_live_count;
+static uint8_t recovering;
+
+/* Same live kit layout as services/machines. The frame type can still
+   refer to the previous machine until its first note. */
+extern const volatile uint8_t *volatile vp_kit;
+
+int vp_live_synth(const uint8_t *ev)
+{
+    if (*(const uint32_t *)ev > 1 || *(const int32_t *)(ev + EV_PRIO) <= PRIO_SEQ)
+        return 0;
+    uint32_t type = *(const uint32_t *)(ev + EV_TYPE);
+    uint32_t t = *(const uint32_t *)(ev + 0x10);
+    const volatile uint8_t *kit = vp_kit;
+    if (!kit || t >= 16 || (type != 1 && type != 2) || !vp_poly(t))
+        return 0;
+    uint8_t machine = kit[0x34 + 0x450 * t + 0xa2];
+    return machine >= 16 && machine <= 19;
+}
+
 uint32_t vp_under_n; /* note-ons let under a held note (read by the device test) */
 
 /* cf.voice.hook.seq_gate: a note-on or note-off below the priority of the note that holds a pool track (a sequencer trig under a held live note)
@@ -297,6 +324,7 @@ void vp_note_on(uint32_t track, const uint8_t *entry, uint8_t *ev)
         vp_stats[3]++;
         return;
     }
+    vp_live_count += vp_live_synth(ev);
     event *e = &g_q[g_nq++];
     e->kind = 1;
     e->track = (uint8_t)track;
@@ -366,6 +394,7 @@ void vp_note_off(uint32_t track, const uint8_t *entry, const uint8_t *ev)
         vp_stats[3]++;
         return;
     }
+    vp_live_count += vp_live_synth(ev);
     event *e = &g_q[g_nq++];
     e->kind = 2;
     e->track = (uint8_t)track;
@@ -433,6 +462,9 @@ static uint32_t pick(uint32_t track, uint32_t taken)
 {
     static uint32_t age[16]; /* private to the block interrupt */
     uint32_t r = vp_reserve(track), set = r ? vp_res[track] : vp_res[16];
+    /* Explicit mono keeps the stock last-note-wins rule. */
+    if (r == 1)
+        return track;
     uint32_t held = 0, tails = 0, own = 0;
     for (uint32_t k = 0; k < 16; k++) {
         uint32_t bit = 1u << k;
@@ -447,9 +479,6 @@ static uint32_t pick(uint32_t track, uint32_t taken)
             tails |= bit;
         age[k] = g_now - (((held | tails) & bit) ? v->t_on : v->t_off);
     }
-    /* Explicit mono keeps the stock last-note-wins rule. */
-    if (r == 1)
-        return track;
     return vp_select(track, set, taken, held, tails, own, age);
 }
 
@@ -483,7 +512,8 @@ static void start(voice *v, uint32_t track, int8_t note, uint32_t pn, uint16_t v
     v->fresh = 1;
     v->own = 0;
     v->n1 = 1;
-    v->vv = (uint8_t)vp_analog_assign(track, vv_held(track, v));
+    uint32_t held = (vp_vcm[track] & (VP_VCM_BACKTRACK | VP_VCM_RANDOM)) ? vv_held(track, v) : 0;
+    v->vv = (uint8_t)vp_analog_assign(track, held);
 }
 
 /* Bits of `mask` (one per track) moved to the slots of each track's latest note-on; with `gate`, not to a trig's further notes that still count
@@ -524,6 +554,11 @@ void vp_frame(void)
                    M = rd16(F_EVT1);
     uint16_t trig = 0, rel = 0, off = 0, ftrig = 0, frel = 0, taken = 0, noted = 0,
              kept = 0, started = 0, placed = 0;
+
+    /* The DSP arms a retrigger one block after the frame trigger.
+       Ramp the outgoing oscillator to zero during that last block. */
+    static uint16_t previous_steals, rising;
+    uint16_t steals = 0;
 
     /* Lengths of the notes that are not the latest of their track (the stock counters release the latest), and the fades. */
     for (uint32_t k = 0; k < 16; k++) {
@@ -642,6 +677,9 @@ void vp_frame(void)
                 vp_stats[2]++;
                 continue;
             }
+            if (v->owner == t && g_type[t] >= 16 && g_type[t] <= 19 &&
+                !is_free(v))
+                steals |= (uint16_t)(1u << k);
             start(v, t, nt, (uint32_t)pn, tn[c].vel, tn[c].acd, e->flags,
                   tn[c].own ? tn[c].acd : vp_amp_left[16 + t]);
             v->cur = 1;
@@ -654,6 +692,8 @@ void vp_frame(void)
         }
     }
     g_nq = 0;
+    recovering = !recovering && vp_live_count >= 2;
+    vp_live_count = recovering ? 2 : 0;
     if (noted)
         for (uint32_t t = 0; t < 16; t++)
             if (noted >> t & 1)
@@ -711,7 +751,7 @@ void vp_frame(void)
     }
 
     /* Is the frame the stock one? Every slot holds its own track's latest note and no fade runs. */
-    uint32_t stock = 1;
+    uint32_t stock = !(steals | previous_steals | rising);
     /* Five DigiDuo machine types occupy slots 16..20. Count each track separately,
        including audible releases. Stock tracks keep their own gain.
        Q14 targets follow roughly 1/sqrt(notes), with reserve for loud attacks.
@@ -794,9 +834,10 @@ void vp_frame(void)
         g_sw[t][W_PITCH] = rd16(WORD_OFF[W_PITCH] + 2 * t);
         if (!(srcs >> t & 1))
             continue;
-        for (uint32_t w = 0; w < NWORDS; w++)
+#pragma GCC unroll 10
+        for (uint32_t w = 1; w < NWORDS; w++)
             g_sw[t][w] = rd16(WORD_OFF[w] + 2 * t);
-        copy_sound(g_ss[t], (const volatile uint16_t *)(vp_frame_buf + F_SOUND + SOUND_LEN * t));
+        copy_sound(g_ss[t].sound, (const volatile uint16_t *)(vp_frame_buf + F_SOUND + SOUND_LEN * t));
     }
 
     uint16_t mod = 0;
@@ -804,9 +845,11 @@ void vp_frame(void)
         voice *v = &g_v[k];
         uint32_t src = v->pend ? v->src : v->owner;
         if (src != k) {
-            for (uint32_t w = 0; w < NWORDS; w++)
+            /* Pitch and velocity are written from the voice below. */
+#pragma GCC unroll 9
+            for (uint32_t w = 2; w < NWORDS; w++)
                 wr16(WORD_OFF[w] + 2 * k, g_sw[src][w]);
-            copy_sound((volatile uint16_t *)(vp_frame_buf + F_SOUND + SOUND_LEN * k), g_ss[src]);
+            copy_sound((volatile uint16_t *)(vp_frame_buf + F_SOUND + SOUND_LEN * k), g_ss[src].sound);
             mod |= (uint16_t)(1u << k);
         }
         if (!v->pend &&
@@ -839,13 +882,27 @@ void vp_frame(void)
             mod |= (uint16_t)(1u << k);
         }
         /* The dispatch still needs the source track of each borrowed slot. */
-        int trim = before[src] != 16384 || last[src] != 16384;
+        uint16_t from = before[src], to = last[src];
+        /* The dispatch interpolates each slot independently. A zero pair
+           bypasses gain, so use one Q14 unit at the trough. Ease the new
+           attack in over two blocks without delaying its trigger. */
+        if (g_type[src] >= 16 && g_type[src] <= 19 && !v->pend) {
+            if (previous_steals >> k & 1) {
+                from = 1;
+                to >>= 2;
+            } else if (rising >> k & 1) {
+                from >>= 2;
+            }
+            if (steals >> k & 1)
+                to = 1;
+        }
+        int trim = from != 16384 || to != 16384;
         if (rt && (src != k || f1 || trim)) { /* a run-time machine: the words of the dispatch */
             uint32_t g = F_SOUND + SOUND_LEN * k + GAP_LO;
             uint16_t g0 = (uint16_t)(SOURCE_MAGIC | src << 4 | trim);
             wr16(g, g0);
-            wr16(g + 2, before[src]);
-            wr16(g + 4, last[src]);
+            wr16(g + 2, from);
+            wr16(g + 4, to);
             wr16(g + 6, 0);
             wr16(g + 8, 0);
             wr16(g + 10, (uint16_t)(g0 ^ SOURCE_CHECK));
@@ -856,6 +913,8 @@ void vp_frame(void)
         vp_owner[k] = v->owner;
         vp_gate[k] = v->gate;
     }
+    rising = previous_steals;
+    previous_steals = steals;
     g_mod = mod;
     wr16(F_TRIG, trig);
     wr16(F_REL, rel);

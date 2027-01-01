@@ -23228,6 +23228,43 @@
       "at": {
         "dt2-1.17": [
           {
+            "addr": "0x4002dffe"
+          }
+        ]
+      },
+      "cpu": "cf",
+      "devices": [
+        "dt2"
+      ],
+      "doc": "Leave a live synth burst queued when this block already has its share. Otherwise redo the event type comparison.",
+      "file": "devices/fw/voice.toml",
+      "kind": "hook",
+      "mark": "D",
+      "mode": "replace",
+      "name": "cf.voice.hook.event",
+      "regs": {
+        "clobbers": [
+          "d0",
+          "d3",
+          "ccr"
+        ],
+        "in": [
+          "a0",
+          "a4",
+          "a6"
+        ]
+      },
+      "site": "cf.voice.site.event",
+      "subsystem": "voice",
+      "users": [
+        "core/voice-pool"
+      ],
+      "was": []
+    },
+    {
+      "at": {
+        "dt2-1.17": [
+          {
             "addr": "0x4002f162"
           }
         ]
@@ -23783,6 +23820,68 @@
       },
       "sig": "void (void *track, i32 step, i32 value)",
       "site": "cf.voice.site.trig_vel_set",
+      "subsystem": "voice",
+      "users": [
+        "core/voice-pool"
+      ],
+      "was": []
+    },
+    {
+      "at": {
+        "dt2-1.17": [
+          {
+            "addr": "0x4002dffe",
+            "len": 6
+          }
+        ]
+      },
+      "cpu": "cf",
+      "devices": [
+        "dt2"
+      ],
+      "doc": "DT2 1.17 event dispatch before consuming a0. a4 is the current group, its +8 head is read at 0x4002dfee. The stock loop advances the global group head only after freeing the last event.",
+      "file": "devices/fw/voice.toml",
+      "kind": "site",
+      "mark": "D",
+      "name": "cf.voice.site.event",
+      "rule": {
+        "dt2": {
+          "kind": "cf_func",
+          "len": 6,
+          "offset": 754
+        }
+      },
+      "subsystem": "voice",
+      "users": [
+        "core/voice-pool"
+      ],
+      "was": []
+    },
+    {
+      "at": {
+        "dt2-1.17": [
+          {
+            "addr": "0x4002dfd4",
+            "len": 6
+          }
+        ]
+      },
+      "cpu": "cf",
+      "devices": [
+        "dt2"
+      ],
+      "doc": "DT2 1.17 normal exit from event drain into the block's remaining work, also used when the next group is not due.",
+      "file": "devices/fw/voice.toml",
+      "kind": "site",
+      "mark": "D",
+      "name": "cf.voice.site.event_end",
+      "rule": {
+        "dt2": {
+          "kind": "cf_func",
+          "len": 6,
+          "offset": 712
+        }
+      },
       "subsystem": "voice",
       "users": [
         "core/voice-pool"
@@ -30945,7 +31044,7 @@
       "name": "view"
     },
     {
-      "count": 28,
+      "count": 31,
       "cpu": "cf",
       "file": "devices/fw/voice.toml",
       "meaning": "the block interrupt's note gates and the block frame's track slots (voice allocation)",
