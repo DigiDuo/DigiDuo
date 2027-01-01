@@ -28,7 +28,19 @@ export function releaseMenu(core, stage, original) {
   omit('#define PARA_KEY', '/* The VOICES of the 16 tracks');
   omit('*g_para,', '*g_voices_list;');
   omit('static uint32_t g_vcm_track;', '#ifndef DK_CALL_VOICES');
+  omit('static dk_ui_menu *g_voices, *g_voices_list;', '#ifndef DK_CALL_VOICES',
+    'static dk_ui_menu *g_voices;\n');
   omit('    uint8_t p[16] = {0};\n    ok = dk_app_settings_get(PARA_KEY', '/* The most voices track', '}\n\n');
+  omit('/* The check marks of the value list:', 'static void fill_voices(dk_ui_menu *m, void *ctx)', `/* LEFT and RIGHT change the reservation. YES sends zero and leaves the row alone. */
+static void voices_step(void *ctx, int32_t step)
+{
+    uint32_t t = (uint32_t)(uintptr_t)ctx;
+    if (t < 16 && step != 0)
+        voices_set(t, DK_VOICES[t] + step);
+}
+
+`);
+  src = src.replace('x.b, voices_pick, (void *)(uintptr_t)t, 0', 'x.b, voices_step, (void *)(uintptr_t)t, 0');
   // The list label starts at OLED x=54. The toggle's last glyph ends at
   // x=119, followed by one pixel of font spacing. Match its right edge.
   omit('        t_s(&x, "TUNE SNAP ");', '        dk_ui_menu_add_action(m, x.b, snap_pick,', `        const char *mode = g_snap_names[DK_SNAP == 1 ? 1 : 0];
@@ -38,8 +50,9 @@ export function releaseMenu(core, stage, original) {
 `);
   omit('    if (g_voices_ctl && g_para)', '/* ---- ABOUT ', '}\n\n');
   omit('static const dk_ui_menu_desc para_desc =', 'static void open_main(void *ctx, int32_t arg)\n{');
+  omit('static const dk_ui_menu_desc voices_list_desc =', 'static void open_main(void *ctx, int32_t arg)\n{');
   omit('        if (g_voices_ctl) {\n            g_para =', '        g_main = dk_ui_menu_new');
-  if (/DK_(PARA|ANALOG|VCM)|g_(para|analog|vcm)\b|voice\/(para|analog|vcm)/.test(src))
+  if (/DK_(PARA|ANALOG|VCM)|g_(para|analog|vcm)\b|voice\/(para|analog|vcm)|voices_list|voices_pick/.test(src))
     throw Error('Unexpected development controls in release menu');
   // Preserve the upstream runtime diagnostics below the scrollable credits.
   omit('    arow(m, "DIGIKIT 0.1.0");', '    DkrtStatus st;\n    dkrt_status(&st);\n    read_boot();', `    arow(m, "DIGIDUO");
@@ -62,7 +75,7 @@ export function releaseMenu(core, stage, original) {
   src = src.replaceAll('"DIGIKIT"', '"DIGIDUO"');
   writeFileSync(source, src);
   const pkg = build();
-  for (const key of ['voice/para', 'voice/analog', 'voice/vcm', 'DigikitAnalogMenu', 'DigikitParaMenu', 'DigikitVcmMenu'])
+  for (const key of ['voice/para', 'voice/analog', 'voice/vcm', 'DigikitAnalogMenu', 'DigikitParaMenu', 'DigikitVcmMenu', 'DigikitVoicesList'])
     if (pkg.includes(key)) throw Error('Unexpected release setting ' + key);
   for (const key of ['DIGIDUO', 'digikit by Em D -', 'ElekLabs/', 'AGPL-3.0+', 'voice/slots', 'DIRECT JUMP', 'TUNE SNAP', 'VOICES'])
     if (!pkg.includes(key)) throw Error('Missing release setting ' + key);

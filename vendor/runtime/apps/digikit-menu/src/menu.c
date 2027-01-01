@@ -754,8 +754,7 @@ int32_t DK_VOICES[16];
 static uint32_t
     g_voices_ctl; /* voice_pool_info word 0: the module's switch, ctl(track, count); 0 without the module */
 static int g_voices_read;
-static dk_ui_menu *g_voices, *g_voices_list;
-static uint32_t g_voices_track; /* the track g_voices_list shows */
+static dk_ui_menu *g_voices;
 #ifndef DK_CALL_VOICES
 #define DK_CALL_VOICES(a, k, v) ((uint32_t (*)(uint32_t, uint32_t))(uintptr_t)(a))((k), (v))
 #endif
@@ -817,79 +816,14 @@ static void voices_set(uint32_t t, int32_t n)
         dk_ui_menu_refresh(g_voices);
 }
 
-/* The check marks of the value list: the track's value only (row 0 is the track, no mark). */
-static void voices_marks(dk_ui_menu *m)
-{
-    int32_t max = voices_max(g_voices_track);
-    dk_ui_menu_check(m, 0, 0);
-    for (int32_t i = 0; i <= max; i++)
-        dk_ui_menu_check(m, i + 1, i == DK_VOICES[g_voices_track]);
-}
-
-/* The values of one track as a list (17 values; the stock pop-up holds 3): TRACK n (with MAX m when the other tracks' reservations leave fewer than
-   16), then DYN and 1 up to that most, the track's value checked; YES on a value takes it. The list stops at the most: no value past it is shown. */
-static void fill_voices_list(dk_ui_menu *m, void *ctx)
-{
-    (void)ctx;
-    int32_t max = voices_max(g_voices_track);
-    txt x;
-    t_init(&x);
-    t_s(&x, "TRACK ");
-    t_num(&x, g_voices_track + 1);
-    if (max < 16) {
-        t_s(&x, "  MAX ");
-        t_num(&x, (uint32_t)max);
-    }
-    dk_ui_menu_add_text(m, x.b);
-    for (int32_t i = 0; i <= max; i++) {
-        t_init(&x);
-        voices_text(&x, i);
-        dk_ui_menu_add_text(m, x.b);
-    }
-    voices_marks(m);
-}
-
-static void voices_list_check(void *ctx, int32_t row, int32_t on)
-{
-    (void)ctx;
-    (void)on;
-    if (row >= 1)
-        voices_set(g_voices_track, row - 1);
-    if (g_voices_list)
-        voices_marks(g_voices_list);
-}
-
-/* Both screens use stock list views. Close only the picker on NO. */
-static int32_t voices_list_back(void *ctx)
-{
-    (void)ctx;
-    dk_ui_menu_close(g_voices_list);
-    dk_ui_menu_select(g_voices, g_voices_track);
-    dk_ui_menu_open(g_voices);
-    return 1;
-}
-
-static const dk_ui_menu_desc voices_list_desc;
-
-static void voices_pick(void *ctx, int32_t value)
+/* LEFT and RIGHT change the reservation. YES sends zero and leaves the row alone. */
+static void voices_step(void *ctx, int32_t step)
 {
     uint32_t t = (uint32_t)(uintptr_t)ctx;
-    if (t > 15)
-        return;
-    if (value) {
-        voices_set(t, DK_VOICES[t] + value);
-        return;
-    }
-    if (!g_voices_list) /* made on first use: the firmware heap never gets it back */
-        g_voices_list = dk_ui_menu_new(g_ui, &voices_list_desc);
-    if (!g_voices_list)
-        return;
-    g_voices_track = t;
-    dk_ui_menu_select(g_voices_list, DK_VOICES[t] + 1);
-    dk_ui_menu_open(g_voices_list);
+    if (t < 16 && step != 0)
+        voices_set(t, DK_VOICES[t] + step);
 }
 
-/* LEFT/RIGHT step between DYN and the available maximum. YES opens the list. */
 static void fill_voices(dk_ui_menu *m, void *ctx)
 {
     (void)ctx;
@@ -900,7 +834,7 @@ static void fill_voices(dk_ui_menu *m, void *ctx)
         t_num(&x, t + 1);
         t_s(&x, " ");
         voices_text(&x, DK_VOICES[t]);
-        dk_ui_menu_add_action(m, x.b, voices_pick, (void *)(uintptr_t)t, 0);
+        dk_ui_menu_add_action(m, x.b, voices_step, (void *)(uintptr_t)t, 0);
     }
 }
 
@@ -2083,12 +2017,6 @@ static const dk_ui_menu_desc voices_desc = {
     .title = "VOICES",
     .flags = DK_UI_WIDE | DK_UI_STEP_ACTIONS,
     .fill = fill_voices};
-static const dk_ui_menu_desc voices_list_desc = {.name = "DigikitVoicesList",
-                                                 .title = "VOICES",
-                                                 .flags = DK_UI_LIST,
-                                                 .fill = fill_voices_list,
-                                                 .check = voices_list_check,
-                                                 .back = voices_list_back};
 static void open_main(void *ctx, int32_t arg)
 {
     (void)ctx;
