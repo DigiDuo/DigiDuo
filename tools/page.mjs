@@ -45,7 +45,7 @@ function script(names, constants) {
 }
 
 export function page(manifest, packed, pin, exact) {
-  const download = manifest.editor ? 'DigiDuo-editor.zip' : 'DigiDuo v0.1.zip';
+  const download = manifest.editor ? 'DigiDuo-editor.zip' : 'DigiDuo v0.1.1.zip';
   const worker = script(
     ['archive', 'codec', 'syx', 'banks', 'layout', 'display', 'graphics', 'engine', 'worker'],
     { RELEASE: pin },

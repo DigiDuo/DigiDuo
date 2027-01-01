@@ -898,7 +898,7 @@ static void fill_about(dk_ui_menu *m, void *ctx)
     /* the per-module TRACE tag reads the scan of the store: scan once when MODULES has not (a later scan of MODULES resets its ticks, so not again here) */
     if (STORE == 0)
         scan_store();
-    arow(m, "DIGIDUO v0.1");
+    arow(m, "DIGIDUO v0.1.1");
     arow(m, "Modified build");
     arow(m, "2026-12-29");
     arow(m, "Derived from");

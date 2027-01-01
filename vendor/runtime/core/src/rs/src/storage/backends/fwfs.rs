@@ -344,8 +344,8 @@ pub(crate) mod prestage {
     
 const BANKS: &[(&[u8], u32)] = &[(b"/TKT/DN2-OSCILLATORS\0", 364976),
 (b"/TKT/FM-DRUM-TRANSIENTS\0", 331264),
-(b"/TKT/SETUP-V1\0", 1554576)];
-const FILES: &[(&[u8], u32)] = &[(b"digikit/system.dksp\0", 244136),
+(b"/TKT/SETUP-V1\0", 1554584)];
+const FILES: &[(&[u8], u32)] = &[(b"digikit/system.dksp\0", 244140),
 (b"ports/dt2-1.17.dkport\0", 5028),
 (b"services/machines.dks\0", 131884),
 (b"services/samples.dks\0", 41204),
@@ -354,7 +354,7 @@ const FILES: &[(&[u8], u32)] = &[(b"digikit/system.dksp\0", 244136),
 (b"modules/machine/tkt-wavetone.dkm\0", 69220),
 (b"modules/machine/tkt-swarmer.dkm\0", 33312),
 (b"modules/machine/tkt-xfade.dkm\0", 44820)];
-const DIGEST: [u8;32] = [106,198,45,151,196,65,24,181,42,80,241,157,141,96,160,122,110,82,4,202,64,184,33,184,136,43,75,22,223,228,121,248];
+const DIGEST: [u8;32] = [125,56,231,175,12,126,51,197,228,89,233,126,135,204,203,62,184,230,255,60,186,42,73,93,73,107,180,254,239,57,169,142];
 
 
     fn check(r: i32) -> Result<(), i32> {
