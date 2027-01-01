@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { installMode } from '../src/usb/install.mjs';
-import { currentImage, priorImages, samples } from '../src/usb/finish.mjs';
+import { currentImage, priorImages, samples, startupReady } from '../src/usb/finish.mjs';
 
 const previous = '01f955ba3a2f4ce3';
 const session = {
@@ -49,3 +49,24 @@ for (const image_id of [previous, '3c9ca53d7082bd92', currentImage]) {
     same ? /retried/ : /Device changed/);
   assert.equal(reads, same ? 2 : 1);
 }
+
+// The device retains an unloaded diagnostic slot alongside the five machines.
+const active = Array.from({length:5}, () => ({state:'ACTIVE', result:0}));
+const unloaded = {state:'UNLOADED', result:0};
+const loaded = ['fm-tone','fm-drum','wavetone','swarmer','xfade'].map((id, i) =>
+  ({name:'tkt/' + id, types:[16 + i], faults:0, guard_off:false}));
+const ready = (states, modules = loaded) => startupReady({
+  loadStates: () => states,
+  modules: () => modules,
+  rpc(type) {
+    assert.equal(type, 0x28);
+    return new Uint8Array(9);
+  },
+});
+assert(await ready([...active, unloaded]));
+assert(!await ready([...active.slice(1), unloaded]));
+assert(!await ready([...active, {...unloaded, result:1}]));
+assert(!await ready([...active, {state:'DSP_LOADING', result:0}]));
+assert(!await ready([...active, active[0]]));
+assert(!await ready([...active, unloaded], loaded.slice(1)));
+assert(!await ready([...active, unloaded], [{...loaded[0], faults:1}, ...loaded.slice(1)]));

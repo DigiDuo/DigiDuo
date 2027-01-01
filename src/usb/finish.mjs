@@ -17,7 +17,9 @@ function complete(loaded) {
 }
 
 function allActive(states) {
-  return states.length === machines.length && states.every(m => m.state === 'ACTIVE' && m.result === 0);
+  // LOADS retains slots from previously unloaded modules until reboot.
+  const current = states.filter(m => m.state !== 'UNLOADED' || m.result !== 0);
+  return current.length === machines.length && current.every(m => m.state === 'ACTIVE' && m.result === 0);
 }
 
 // Read only. An OS identity can be available while the DSP is still starting.
