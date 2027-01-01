@@ -55,6 +55,10 @@ sh tools/firmware.sh
 node tools/build.mjs vendor "$DT_SYX" "$DN_SYX" vendor/out/digiduo
 ```
 
+The firmware script regenerates the startup caption from the DigiDuo About
+menu version. Keep it in sync with the first line of `src/guide.txt`. The builder
+checks that the compiled OS contains the corresponding animation.
+
 The firmware script uses the DT2 devtest patch set. It makes no device
 connection. The builder fixes the release hashes and stops if a component
 differs. For modified builds, review the new hashes and update the catalogue

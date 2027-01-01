@@ -13,6 +13,7 @@ LINK
   chmod +x .work/host-link
   export CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER="$PWD/.work/host-link"
 fi
+node --input-type=module -e "import {splash} from './tools/splash.mjs'; splash('vendor', true)"
 cd vendor
 pk=dist/patchkit/patchkit
 out=out/digiduo

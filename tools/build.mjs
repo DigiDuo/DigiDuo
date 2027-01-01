@@ -1,3 +1,4 @@
+import { splash } from './splash.mjs';
 import { execFileSync } from 'node:child_process';
 import { readFileSync as read, writeFileSync as write, mkdirSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,6 +19,7 @@ if (!reference || flags.length !== (editor ? 2 : 0)) {
 }
 await import('../tests/usb-update.mjs');
 const main = Buffer.from(transport(read(join(reference, 'DigiDuo.syx')), 20, catalog.layout).main);
+if (!main.includes(splash(root))) throw Error('Firmware splash does not match the release.');
 const marker = main.indexOf('DKIMGID1');
 if (marker < 0 || marker !== main.lastIndexOf('DKIMGID1') ||
     main.subarray(marker + 8, marker + 16).toString('hex') !== currentImage)
@@ -63,6 +65,7 @@ const files = [
   'src/theme.css',
   'tools/catalog.json',
   'tools/sample.oled',
+  'tools/splash.mjs',
   'tools/routes.json',
   'tools/wasm.sh',
   'tools/source.py',
