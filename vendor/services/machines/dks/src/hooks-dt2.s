@@ -695,17 +695,47 @@ mf_lk_tcopy:
 mf_lk_nmove:
     mf_lkloop %d7, mf_x_nm_loop, mf_x_nm_end
 
+| Control All shares its mapper with non-SRC pages. Check the view's
+| encoder mapper before reading its page. A zero code skips this track.
+    .globl mf_control_all
+mf_control_all:
+    movea.l 4(%sp),%a0
+    movea.l (%a0),%a1
+    move.l  0xbc(%a1),%d0
+    cmpi.l  #mf_source_code,%d0
+    bne.s   1f
+    move.l  16(%sp),-(%sp)
+    move.l  12(%sp),-(%sp)
+    move.l  %a0,-(%sp)
+    jsr     dks_control_all
+    lea     12(%sp),%sp
+    tst.l   %d0
+    bmi.s   1f
+    rts
+1:  jmp     mf_t_control_all
+
 | ---- modulation and MIDI of the extended rows (finding 182).
 
 | The index-to-code map FUN_400da3a2(index, type, filter) (entry, 6 bytes; the stock code answers 0 past 0x46): an extended index answers the code of the type's row
-| (dks_ext_code, 0 without one); any other index the stock code. d0, d1, a0, a1 are free at the entry.
+| (dks_ext_code, 0 without one); unused synth source words answer 0, other indexes use the stock code. d0, d1, a0, a1 are free at the entry.
     .globl mf_ext_code
 mf_ext_code:
     move.l  4(%sp),%d0
-    subi.l  #0x47,%d0
+    cmpi.l  #25,%d0
+    bcs.s   3f
+    cmpi.l  #30,%d0
+    bhi.s   2f
+    move.l  8(%sp),-(%sp)
+    move.l  %d0,-(%sp)
+    jsr     dks_stock_destination
+    addq.l  #8,%sp
+    tst.l   %d0
+    bne.s   3f
+    rts
+2:  subi.l  #0x47,%d0
     cmpi.l  #0x79 - 0x47 + 1,%d0
     bcs.s   1f
-    jmp     mf_t_code
+3:  jmp     mf_t_code
 1:  move.l  8(%sp),-(%sp)               | type, index (8, 4 + 4)
     move.l  8(%sp),-(%sp)
     jsr     dks_ext_code

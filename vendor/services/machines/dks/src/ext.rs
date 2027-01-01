@@ -72,6 +72,19 @@ pub unsafe extern "C" fn dks_ext_format(k: u32, value: i32, buf: *mut u8) {
 
 // ---- modulation and MIDI of the extended rows (finding 182): the entries the DEST list, LFO, mod-source, MIDI and storage hooks of `hooks-dt2.s` call.
 
+/// Synths inherit sample bank and slot codes from the stock machine
+/// descriptor, but neither feeds their DSP map. Only expose stock TUNE
+/// on machines that actually play that word.
+#[no_mangle]
+pub unsafe extern "C" fn dks_stock_destination(index: u32, ty: u32) -> u32 {
+    let rows = table();
+    match index {
+        25 => rows.stock_tune(ty) as u32,
+        29 | 30 => rows.dsp(ty).is_null() as u32,
+        _ => 1,
+    }
+}
+
 /// The parameter code of extended mirror index `index` for machine type `ty` (the stock index-to-code map `0x400da3a2`, which answers 0 past `0x46`): the row's
 /// reserved parameter code, 0 for a type or index without a row. The DEST lists, their validator and the DEST name go through it.
 #[no_mangle]
@@ -635,6 +648,18 @@ pub unsafe extern "C" fn dks_ext_retype(sound: *mut u8) {
 const KIT_SOUND_OFF: usize = 0x34;
 const KIT_SOUND_STRIDE: usize = 0x450;
 const ACTIVE_SOUND: usize = 4 * 0x4f3;
+
+#[cfg(target_arch = "m68k")]
+pub(crate) unsafe fn kit_type(track: u32) -> Option<u32> {
+    extern "C" {
+        static mf_kit: u8;
+    }
+    if track >= TRACKS as u32 {
+        return None;
+    }
+    let kit = core::ptr::read_volatile(core::ptr::addr_of!(mf_kit).cast::<usize>());
+    (kit != 0).then(|| sound_type((kit + KIT_SOUND_OFF + KIT_SOUND_STRIDE * track as usize) as *const u8))
+}
 
 /// The sound that plays on `track`: the active sound pointer (a sound lock's pool sound), else the kit's sound; null without a kit.
 #[cfg(target_arch = "m68k")]

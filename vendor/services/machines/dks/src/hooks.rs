@@ -64,6 +64,7 @@ entries! {
     mf_lk_ppage_b,
     mf_lk_ptrk_a,
     mf_lk_ptrk_b,
+    mf_control_all,
     mf_ext_code,
     mf_ext_dlist,
     mf_ext_lfo,

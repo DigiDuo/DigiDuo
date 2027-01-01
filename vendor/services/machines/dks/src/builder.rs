@@ -13,11 +13,10 @@ pub unsafe extern "C" fn dk_module_ctx_add_machine(
     short_name: *const u8,
 ) -> *mut u8 {
     crate::DK_SVC_OWNER
-        .with(|m| {
+        .run(core::ptr::null_mut(), |m| {
             m.builder()
                 .add_machine(&ImportCore, ctx, index, name, short_name)
         })
-        .unwrap_or(core::ptr::null_mut())
 }
 
 #[cfg_attr(target_arch = "m68k", no_mangle)]
@@ -27,11 +26,10 @@ pub unsafe extern "C" fn dk_machine_add_page(
     short_name: *const u8,
 ) -> *mut u8 {
     crate::DK_SVC_OWNER
-        .with(|m| {
+        .run(core::ptr::null_mut(), |m| {
             m.builder()
                 .machine_add_page(&ImportCore, mach, name, short_name)
         })
-        .unwrap_or(core::ptr::null_mut())
 }
 
 #[cfg_attr(target_arch = "m68k", no_mangle)]
@@ -42,31 +40,30 @@ pub unsafe extern "C" fn dk_page_add_param(
     def: u32,
 ) -> *mut u8 {
     crate::DK_SVC_OWNER
-        .with(|m| {
+        .run(core::ptr::null_mut(), |m| {
             m.builder()
                 .page_add_param(&ImportCore, p, name, short_name, def)
         })
-        .unwrap_or(core::ptr::null_mut())
 }
 
 #[cfg_attr(target_arch = "m68k", no_mangle)]
 pub unsafe extern "C" fn dk_param_range(prm: *mut u8, min: u32, max: u32) {
-    crate::DK_SVC_OWNER.with(|m| m.builder().param_range(&ImportCore, prm, min, max));
+    crate::DK_SVC_OWNER.run((), |m| m.builder().param_range(&ImportCore, prm, min, max));
 }
 
 #[cfg_attr(target_arch = "m68k", no_mangle)]
 pub unsafe extern "C" fn dk_param_glyph(prm: *mut u8, glyph: u32) {
-    crate::DK_SVC_OWNER.with(|m| m.builder().param_glyph(&ImportCore, prm, glyph));
+    crate::DK_SVC_OWNER.run((), |m| m.builder().param_glyph(&ImportCore, prm, glyph));
 }
 
 #[cfg_attr(target_arch = "m68k", no_mangle)]
 pub unsafe extern "C" fn dk_param_latched(prm: *mut u8) {
-    crate::DK_SVC_OWNER.with(|m| m.builder().param_latched(&ImportCore, prm));
+    crate::DK_SVC_OWNER.run((), |m| m.builder().param_latched(&ImportCore, prm));
 }
 
 #[cfg_attr(target_arch = "m68k", no_mangle)]
 pub unsafe extern "C" fn dk_param_on_click(prm: *mut u8, f: Option<ParamClickFn>, arg: *mut u8) {
-    crate::DK_SVC_OWNER.with(|m| {
+    crate::DK_SVC_OWNER.run((), |m| {
         m.builder().param_on_click(
             &ImportCore,
             prm,
@@ -84,7 +81,7 @@ pub unsafe extern "C" fn dk_page_canvas(
     event: Option<api::PageEventFn>,
     arg: *mut u8,
 ) {
-    crate::DK_SVC_OWNER.with(|m| {
+    crate::DK_SVC_OWNER.run((), |m| {
         m.builder().page_canvas(
             &ImportCore,
             p,
@@ -98,32 +95,32 @@ pub unsafe extern "C" fn dk_page_canvas(
 
 #[cfg_attr(target_arch = "m68k", no_mangle)]
 pub unsafe extern "C" fn dk_page_bind(p: *mut u8, prm: *mut u8, slot: u32) {
-    crate::DK_SVC_OWNER.with(|m| m.builder().page_bind(&ImportCore, p, prm, slot));
+    crate::DK_SVC_OWNER.run((), |m| m.builder().page_bind(&ImportCore, p, prm, slot));
 }
 
 #[cfg_attr(target_arch = "m68k", no_mangle)]
 pub unsafe extern "C" fn dk_page_bind_local(p: *mut u8, local: u32, slot: u32) {
-    crate::DK_SVC_OWNER.with(|m| m.builder().page_bind_local(&ImportCore, p, local, slot));
+    crate::DK_SVC_OWNER.run((), |m| m.builder().page_bind_local(&ImportCore, p, local, slot));
 }
 
 #[cfg_attr(target_arch = "m68k", no_mangle)]
 pub unsafe extern "C" fn dk_page_bind_stock(p: *mut u8, stock: u32, slot: u32) {
-    crate::DK_SVC_OWNER.with(|m| m.builder().page_bind_stock(&ImportCore, p, stock, slot));
+    crate::DK_SVC_OWNER.run((), |m| m.builder().page_bind_stock(&ImportCore, p, stock, slot));
 }
 
 #[cfg_attr(target_arch = "m68k", no_mangle)]
 pub unsafe extern "C" fn dk_param_coarse(prm: *mut u8, step: i32) {
-    crate::DK_SVC_OWNER.with(|m| m.builder().param_coarse(&ImportCore, prm, step));
+    crate::DK_SVC_OWNER.run((), |m| m.builder().param_coarse(&ImportCore, prm, step));
 }
 
 #[cfg_attr(target_arch = "m68k", no_mangle)]
 pub unsafe extern "C" fn dk_param_snap(prm: *mut u8, points: *const i32, n: u32) {
-    crate::DK_SVC_OWNER.with(|m| m.builder().param_snap(&ImportCore, prm, points, n));
+    crate::DK_SVC_OWNER.run((), |m| m.builder().param_snap(&ImportCore, prm, points, n));
 }
 
 #[cfg_attr(target_arch = "m68k", no_mangle)]
 pub unsafe extern "C" fn dk_param_step(prm: *mut u8, f: Option<api::ParamStepFn>, arg: *mut u8) {
-    crate::DK_SVC_OWNER.with(|m| {
+    crate::DK_SVC_OWNER.run((), |m| {
         m.builder().param_step(
             &ImportCore,
             prm,
@@ -135,7 +132,7 @@ pub unsafe extern "C" fn dk_param_step(prm: *mut u8, f: Option<api::ParamStepFn>
 
 #[cfg_attr(target_arch = "m68k", no_mangle)]
 pub unsafe extern "C" fn dk_param_plain(prm: *mut u8, f: Option<api::ParamStepFn>, arg: *mut u8) {
-    crate::DK_SVC_OWNER.with(|m| {
+    crate::DK_SVC_OWNER.run((), |m| {
         m.builder().param_plain(
             &ImportCore,
             prm,
@@ -147,7 +144,7 @@ pub unsafe extern "C" fn dk_param_plain(prm: *mut u8, f: Option<api::ParamStepFn
 
 #[cfg_attr(target_arch = "m68k", no_mangle)]
 pub unsafe extern "C" fn dk_param_fine(prm: *mut u8) {
-    crate::DK_SVC_OWNER.with(|m| m.builder().param_fine(&ImportCore, prm));
+    crate::DK_SVC_OWNER.run((), |m| m.builder().param_fine(&ImportCore, prm));
 }
 
 /// `dk_machine_tempo` lives with the firmware side of the step (`step.rs`).

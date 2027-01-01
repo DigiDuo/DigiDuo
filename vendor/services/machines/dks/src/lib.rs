@@ -52,6 +52,7 @@ dkrt_svc_rt::service!(
         ("cf.seq.hook.lock_paste_page_b", hooks::mf_lk_ppage_b),
         ("cf.seq.hook.lock_paste_track_a", hooks::mf_lk_ptrk_a),
         ("cf.seq.hook.lock_paste_track_b", hooks::mf_lk_ptrk_b),
+        ("cf.param.hook.control_all", hooks::mf_control_all),
         ("cf.param.hook.index_code_ext", hooks::mf_ext_code),
         ("cf.param.hook.dest_list_ext", hooks::mf_ext_dlist),
         ("cf.lfo.hook.dest_ext", hooks::mf_ext_lfo),

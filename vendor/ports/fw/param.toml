@@ -283,6 +283,27 @@ users = ["core/services/machines"]
 doc = "Multi-set past its index bound: the hook stores the index in the frame as the stock code does; an extended mirror index (0x47..0x79) stores the pair's value in the sound's slab and is not listed as changed (the listeners read the stock mirror by index), then the next pair (exit 1); an index up to 0x46 takes the stock store (exit 2)."
 
 [[site]]
+name = "cf.param.site.control_all"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "dbede42d700c5d127f7225ab6ca54fbd", offset = 0, len = 8 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "ParameterPageView slot 28 maps a Control All turn to each target track (view, track, code, encoder)."
+
+[[hook]]
+name = "cf.param.hook.control_all"
+site = "cf.param.site.control_all"
+cpu = "cf"
+mode = "replace"
+tail = true
+regs = { in = [], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/services/machines"]
+doc = "Use the target machine's knob page for SRC, skipping empty bindings. Other pages and ordinary machines keep the stock mapping."
+
+[[site]]
 name = "cf.param.site.index_code"
 cpu = "cf"
 devices = ["dt2"]

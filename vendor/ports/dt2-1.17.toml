@@ -1487,6 +1487,16 @@ mark = "D"
 rule = "fw/param:cf_func"
 
 [[anchor]]
+name = "cf.param.site.control_all"
+cpu = "cf"
+kind = "code"
+addr = 0x4006a57a
+len = 8
+sha256 = "fa3891f49ea642181b0557a19f7f8d05b1b536c5a817576ad52edc4f2d2e0d38"
+mark = "D"
+rule = "fw/param:cf_func"
+
+[[anchor]]
 name = "cf.param.site.dest_list.bound"
 cpu = "cf"
 kind = "code"
@@ -6208,6 +6218,15 @@ clobbers = ["d0", "d1", "a0", "ccr"]
 len = 6
 kind = "raw"
 check = "35f57655f91d71a8"
+
+[[hook]]
+name = "cf.param.hook.control_all"
+site = "cf.param.site.control_all"
+mode = "replace"
+clobbers = ["d0", "d1", "a0", "a1", "ccr"]
+len = 8
+kind = "tail"
+check = "fa3891f49ea64218"
 
 [[hook]]
 name = "cf.param.hook.dest_list_ext"

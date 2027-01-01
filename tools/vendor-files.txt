@@ -3659,7 +3659,10 @@ tests/regression/dt2/transport.test.ts
 tests/regression/emulator/oscillator.device.test.ts
 tests/regression/emulator/reply-inflight.test.ts
 tests/regression/emulator/sharc-semantics.test.ts
+tests/regression/emulator/synth-bindings.ts
 tests/regression/emulator/synth-combined.device.test.ts
+tests/regression/emulator/synth-lfo.device.test.ts
+tests/regression/emulator/synth-routing.device.test.ts
 tests/regression/emulator/synth-selection.device.test.ts
 tests/regression/file-temp.ts
 tests/regression/goldens/dt2-1.17.json

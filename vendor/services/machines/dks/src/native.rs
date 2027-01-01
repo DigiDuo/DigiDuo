@@ -374,10 +374,40 @@ pub unsafe extern "C" fn dks_native_code(view: *const u8, encoder: u32) -> i32 {
     let Some((index, ty)) = target_of(view) else {
         return -1;
     };
-    crate::DK_SVC_OWNER
-        .with(|m| m.pages().lookup(index, ty).map_or(-1, |p| p.encoder_code(encoder)))
-        .unwrap_or(-1)
+    binding(index, ty, encoder, false)
 }
+
+/// Share one lookup between redraws, encoder turns and Control All.
+/// Knob-only callers skip a missing page on a synth, and leave ordinary
+/// machine pages to the firmware.
+#[inline(never)]
+fn binding(index: u32, ty: i32, encoder: u32, knobs_only: bool) -> i32 {
+    crate::DK_SVC_OWNER.run(-1, |m| {
+        let pages = m.pages();
+        match pages.lookup(index, ty) {
+            Some(p) if !knobs_only || p.knob_overlay() => p.encoder_code(encoder),
+            None if knobs_only && pages.knobs_complete(ty as u32) => 0,
+            _ => -1,
+        }
+    })
+}
+
+/// Control All edits the kit even while a sound lock plays. Use the target
+/// track's own binding at the visible page and encoder. The stock caller
+/// still handles the track mask, range, undo and parameter write.
+#[cfg(target_arch = "m68k")]
+#[no_mangle]
+pub unsafe extern "C" fn dks_control_all(view: *const u8, track: u32, encoder: u32) -> i32 {
+    if encoder >= 8 {
+        return -1;
+    }
+    let Some(ty) = crate::ext::kit_type(track) else {
+        return -1;
+    };
+    let index = word(view, VIEW_PAGE);
+    binding(index, ty as i32, encoder, true)
+}
+
 /// The number of pages of machine type `ty`, given `ordinary` pages of its own.
 #[no_mangle]
 pub unsafe extern "C" fn dks_native_page_count(ty: u32, ordinary: u32) -> u32 {
@@ -434,10 +464,8 @@ pub unsafe fn turn(view: *const u8, ev: *const u8) -> u32 {
     // descriptor onto the UI stack for each live-recorded turn.
     let Some((index, ty)) = target_of(view) else { return 0 };
     let control = word(ev, EV_CONTROL);
-    if let Some(Some(code)) = crate::DK_SVC_OWNER.with(|m| {
-        m.pages().lookup(index, ty).filter(|p| p.knob_overlay())
-            .map(|p| p.encoder_code(control.wrapping_sub(1)))
-    }) {
+    let code = binding(index, ty, control.wrapping_sub(1), true);
+    if code >= 0 {
         // FM Tone SRC 1 F–H use the full encoder movement with their
         // own Digitone step classes. Keep the reduced ratio sensitivity.
         let full = ty == 16 && index == 0 && (6..=8).contains(&control);

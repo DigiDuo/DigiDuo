@@ -150,6 +150,11 @@ entry = "mf_lk_recount"
 devices = ["dt2"]
 
 [[hook]]
+name = "cf.param.hook.control_all"
+entry = "mf_control_all"
+devices = ["dt2"]
+
+[[hook]]
 name = "cf.param.hook.index_code_ext"
 entry = "mf_ext_code"
 devices = ["dt2"]
@@ -397,6 +402,8 @@ mf_x_ppa = "hook.cf.seq.hook.lock_paste_page_a.exit.1"
 mf_x_ppb = "hook.cf.seq.hook.lock_paste_page_b.exit.1"
 mf_x_pta = "hook.cf.seq.hook.lock_paste_track_a.exit.1"
 mf_x_ptb = "hook.cf.seq.hook.lock_paste_track_b.exit.1"
+mf_t_control_all = "hook.cf.param.hook.control_all.tail"
+mf_source_code = "cf.page.fn.source_code"
 mf_t_code = "hook.cf.param.hook.index_code_ext.tail"
 mf_sound_icode = "cf.param.fn.sound_index_code"
 mf_x_dl_loop = "hook.cf.param.hook.dest_list_ext.exit.1"

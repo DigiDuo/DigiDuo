@@ -9501,7 +9501,8 @@
       },
       "subsystem": "page",
       "users": [
-        "core/rows"
+        "core/rows",
+        "core/services/machines"
       ],
       "was": []
     },
@@ -10972,6 +10973,41 @@
       "at": {
         "dt2-1.17": [
           {
+            "addr": "0x4006a57a"
+          }
+        ]
+      },
+      "cpu": "cf",
+      "devices": [
+        "dt2"
+      ],
+      "doc": "Use the target machine's knob page for SRC, skipping empty bindings. Other pages and ordinary machines keep the stock mapping.",
+      "file": "devices/fw/param.toml",
+      "kind": "hook",
+      "mark": "D",
+      "mode": "replace",
+      "name": "cf.param.hook.control_all",
+      "regs": {
+        "clobbers": [
+          "d0",
+          "d1",
+          "a0",
+          "a1",
+          "ccr"
+        ],
+        "in": []
+      },
+      "site": "cf.param.site.control_all",
+      "subsystem": "param",
+      "users": [
+        "core/services/machines"
+      ],
+      "was": []
+    },
+    {
+      "at": {
+        "dt2-1.17": [
+          {
             "addr": "0x4003da3c"
           }
         ]
@@ -11402,6 +11438,37 @@
       "subsystem": "param",
       "users": [
         "core/rows"
+      ],
+      "was": []
+    },
+    {
+      "at": {
+        "dt2-1.17": [
+          {
+            "addr": "0x4006a57a",
+            "len": 8
+          }
+        ]
+      },
+      "cpu": "cf",
+      "devices": [
+        "dt2"
+      ],
+      "doc": "ParameterPageView slot 28 maps a Control All turn to each target track (view, track, code, encoder).",
+      "file": "devices/fw/param.toml",
+      "kind": "site",
+      "mark": "D",
+      "name": "cf.param.site.control_all",
+      "rule": {
+        "dt2": {
+          "kind": "cf_func",
+          "len": 8,
+          "offset": 0
+        }
+      },
+      "subsystem": "param",
+      "users": [
+        "core/services/machines"
       ],
       "was": []
     },
@@ -30794,7 +30861,7 @@
       "name": "page"
     },
     {
-      "count": 32,
+      "count": 34,
       "cpu": "cf",
       "file": "devices/fw/param.toml",
       "meaning": "parameter tables, references and bounds",

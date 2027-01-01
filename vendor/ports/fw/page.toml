@@ -328,7 +328,7 @@ cpu = "cf"
 rule.dt2 = { kind = "cf_func", hash = "f5736035a2ca339c2b0b70fbd543c4b7", offset = 0, len = 8 }
 rule.dn2 = { kind = "cf_func", hash = "57a209993d906e049bd7d59e8e451b4f", offset = 0, len = 8 }
 mark = "D"
-users = ["core/rows"]
+users = ["core/rows", "core/services/machines"]
 doc = "Native source-page encoder-to-parameter-code entry (vtable slot 47), stack (view, encoder). Callback page PARAM bindings return an existing code; page zero and stock mappings resume unchanged."
 
 [[fn]]

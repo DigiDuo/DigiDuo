@@ -15,7 +15,7 @@
     {
       "name": "DigiDuo.syx",
       "size": 2030880,
-      "sha256": "b76a49b95ac862021d2877eddce2ebffee7f64388ec817b450f27bad199bde04"
+      "sha256": "b29f8e87e879d3f46351a6aae6623e5dbe4cf7fcd9154e64e8db6ed78a11195f"
     },
     {
       "name": "system.dksp",
@@ -24,13 +24,13 @@
     },
     {
       "name": "ports/dt2-1.17.dkport",
-      "size": 4964,
-      "sha256": "07f355c280266fc43bb65457db47ecfc1644dc90fc0622ad67aef822a999f448"
+      "size": 5028,
+      "sha256": "456f0f4929508988d533c5e4eadd807c1312380fb1fbc9be36b70b87b33d5fca"
     },
     {
       "name": "services/machines.dks",
-      "size": 132924,
-      "sha256": "23a60988ccd5986d16a2cc707495ef8b207bf8c848a637d122825cf2450498a1"
+      "size": 131884,
+      "sha256": "83b5c68076b405facf2a540c58c7c5b721f586301a2f2553cc14dd39717f1386"
     },
     {
       "name": "services/samples.dks",
