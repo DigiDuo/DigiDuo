@@ -139,7 +139,8 @@ aside { margin-bottom: 18px; }
 #installer .dbody { line-height: 1.5; }
 #installer .primary, #installer .under { width: 100%; margin-top: 14px; }
 #backup { text-decoration: none; }
-#installer .under { text-align: center; }
+#installer .under { text-align: center; color: var(--soft); }
+#installer .under:hover { color: var(--text); }
 #installer #usb-info { margin: 0 0 14px; }
 #installer #usb-info:empty { display: none; }
 #usb-restart {

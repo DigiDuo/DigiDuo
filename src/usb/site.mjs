@@ -98,15 +98,16 @@ async function review(entries) {
   meter.hidden = true;
   const url = URL.createObjectURL(new Blob([zip(entries)], {type:'application/zip'}));
   try {
-    info.textContent = 'Save and check the backup before ' + (restoring ? 'removing' : 'replacing') + ' these files.';
-    status.textContent = entries.map(f => f.name).join(', ');
+    info.textContent = restoring ? '' : 'Save and check the backup before replacing these files.';
+    status.textContent = restoring ? '' : entries.map(f => f.name).join(', ');
+    if (restoring) safety.hidden = true;
     link.href = url;
     link.hidden = false;
     action.hidden = true;
     return await new Promise(resolve => {
       link.onclick = () => {
         link.hidden = true;
-        button(action, restoring ? 'Remove and restore stock' : 'Replace and continue', () => resolve(true));
+        button(action, restoring ? 'Restore stock' : 'Replace and continue', () => resolve(true));
         action.focus();
       };
       button(alt, restoring ? 'Keep files and restore stock' : 'Keep files and stop', () => resolve(false));
@@ -117,6 +118,7 @@ async function review(entries) {
     link.removeAttribute('href');
     URL.revokeObjectURL(url);
     info.textContent = '';
+    if (restoring) safety.hidden = false;
     if (!restoring && device.update) estimate(meter.value, 5, 12);
   }
 }
