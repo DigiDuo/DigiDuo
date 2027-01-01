@@ -1,0 +1,545 @@
+# voice: the note gates of the block interrupt and the track slots of the block frame (DT2 1.17, docs/plans/voice-pool.md).
+# The block interrupt (vector 191, cf.link.fn.block_isr, h_strict e17112316e2cef97a3ebdd4ec57cc849) takes the sequencer's and the live note events,
+# keeps one gate per track and builds the frame the DSP gets at the next block: 16 track slots, slot t played by the DSP's voice pair 2t, 2t+1.
+# Names follow <cpu>.<subsystem>.<kind>.<name> (docs/design/firmware-decls.md). DT2 only: the Digitone II is not read. Every declaration is
+# codegen = false (dkfw and the runtime object do not change).
+
+[[value]]
+name = "cf.voice.value.frame"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "e17112316e2cef97a3ebdd4ec57cc849", offset = 0x60, len = 4 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "The block frame the handler builds (0x802 bytes, sent at the start of the next block): word +0x02+2t the pitch, +0x34+2t the velocity, +0x54, +0x74, +0x94 (the machine type), +0xb4, +0x73c, +0x75c, +0x77c, +0x79c, +0x7bc per track; the 0x60-byte sound block at +0xda+0x60t; the track masks +0x22 trig, +0x24 release, +0x26 filter trig, +0x28 filter release, +0x73a the type-1 event. The anchor is the third `pea` of the frame call."
+
+[[value]]
+name = "cf.voice.value.pitch"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "e17112316e2cef97a3ebdd4ec57cc849", offset = 0x6be, len = 4 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "The note of each track's last note-on, transposed and clamped to 0..127, << 16 (s32 x 16); the frame's pitch word is it plus the slide, >> 8."
+
+[[value]]
+name = "cf.voice.value.velocity"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "e17112316e2cef97a3ebdd4ec57cc849", offset = 0x6f8, len = 4 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "The velocity of each track's last sample trig << 8 (u16 x 16), the frame's velocity word."
+
+[[value]]
+name = "cf.voice.value.gate"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "e17112316e2cef97a3ebdd4ec57cc849", offset = 0x686, len = 4 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "Per track (s32 x 16): the priority of the note that holds the gate (1), 0 when none; a note event of a lower priority is dropped. The note itself is at +0x250 (s32 x 16, -1 when none)."
+
+[[value]]
+name = "cf.voice.value.amp_left"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "e17112316e2cef97a3ebdd4ec57cc849", offset = 0xbc, len = 4 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "Per track (s32 x 16): the ticks left of the sample trig's length, from the length table at the note-on; the handler subtracts the block's ticks and releases the gate when it reaches 0 (0: no length, the gate waits for a note-off). The filter gate's counters follow at +0x40."
+
+[[value]]
+name = "cf.voice.value.block_ticks"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "e17112316e2cef97a3ebdd4ec57cc849", offset = 0xb4, len = 4 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "The ticks of one block (s32), what the handler subtracts from the length counters every block."
+
+[[value]]
+name = "cf.voice.value.track_gates"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "e17112316e2cef97a3ebdd4ec57cc849", offset = 0x1458, len = 4 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "One bit per track (u16): the tracks whose gate is held, updated at the end of the frame build from the block's trigs and releases."
+
+[[site]]
+name = "cf.voice.site.note_on"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "e17112316e2cef97a3ebdd4ec57cc849", offset = 0x794, len = 8 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "A note-on event in the block interrupt, after the note, velocity and length went into the track's words: `movea.l -0x64(a6),a1; move.l 0x38(a1),d1` (8 bytes) reload the event and its trig flags (0x80 sample trig, 0x200 filter trig, 0x400 LFO trig); d2 is the track and a5 the trig's first note entry (+2 note, +3 velocity, +4 length; the event's +0x1c the pattern's note pool, +0x20 the entry index or -1)."
+
+[[site]]
+name = "cf.voice.site.note_off"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "e17112316e2cef97a3ebdd4ec57cc849", offset = 0x940, len = 6 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "A note-off event in the block interrupt: `mvs.b 2(a5),d0; move.l d0,-(sp)` (6 bytes) push the note for the event's release call; a0 is the event, d2 the track, a5 the note entry. The stock code then releases the track's gate only when the note is the one that holds it."
+
+[[site]]
+name = "cf.voice.site.frame_end"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "e17112316e2cef97a3ebdd4ec57cc849", offset = 0x1456, len = 6 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "The end of the frame build: `move.w track_gates,d1` (6 bytes) starts the update of the held gates; the frame for the next block is complete here (both paths of the USB branch join at the site)."
+
+[[site]]
+name = "cf.voice.site.seq_gate"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "e17112316e2cef97a3ebdd4ec57cc849", offset = 0x578, len = 8 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "DT2 1.17 0x4002e284: the priority gate of a note event in the block interrupt: `cmpa.l (a1,d2.l*4),a5; blt.w skip` (8 bytes), a5 the event's priority (+0x14: 1 a sequencer trig, 2 a live note, run time), a1 the per-track priority table (0x47db4310: the priority of the note that holds the track, set by each note-on that passes, cleared by the note-off of that note), d2 the track, a0 the event (+4 its type: 1 on, 2 off). A live note held on a track drops the sequencer's trigs on it until its note-off."
+
+[[site]]
+name = "cf.voice.site.seq_gate_skip"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "e17112316e2cef97a3ebdd4ec57cc849", offset = 0x9b4, len = 4 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "DT2 1.17 0x4002e6c0: `movea.l -0x64(a6),a0`, the end of a note event's handling, where the priority gate's blt.w goes for a dropped event."
+
+[[hook]]
+name = "cf.voice.hook.note_on"
+site = "cf.voice.site.note_on"
+cpu = "cf"
+mode = "replace"
+tail = true
+exits = ["cf.voice.site.note_on + 8"]
+regs = { in = ["d2", "a5", "a6"], clobbers = ["d0", "d1", "a1", "ccr"] }   # exit with a1 = the event and d1 = its flags (the displaced loads)
+devices = ["dt2"]
+mark = "D"
+users = ["core/voice-pool"]
+doc = "Each note-on of a track, before the trig flags are applied: a module may record the note (redo the two loads, exit 1)."
+
+[[hook]]
+name = "cf.voice.hook.seq_gate"
+site = "cf.voice.site.seq_gate"
+cpu = "cf"
+mode = "replace"
+tail = true
+exits = ["cf.voice.site.seq_gate + 8", "cf.voice.site.seq_gate_skip"]
+regs = { in = ["d2", "a0", "a1", "a5"], clobbers = ["ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/voice-pool"]
+doc = "A note event below the priority of the note that holds its track: a module may let it through (redo the compare; exit 1 to go on, exit 2 to drop it)."
+
+[[hook]]
+name = "cf.voice.hook.note_off"
+site = "cf.voice.site.note_off"
+cpu = "cf"
+mode = "replace"
+tail = true
+exits = ["cf.voice.site.note_off + 6"]
+regs = { in = ["d2", "a0", "a5"], clobbers = ["d0", "d1", "a1", "ccr"] }   # exit with d0 = the note pushed (the displaced load and push)
+devices = ["dt2"]
+mark = "D"
+users = ["core/voice-pool"]
+doc = "Each note-off of a track, whichever note holds the gate: a module may record it (redo the load and the push, exit 1)."
+
+[[hook]]
+name = "cf.voice.hook.frame_end"
+site = "cf.voice.site.frame_end"
+cpu = "cf"
+mode = "replace"
+tail = true
+exits = ["cf.voice.site.frame_end + 6"]
+regs = { in = [], clobbers = ["d0", "d1", "ccr"] }   # exit with d1 = track_gates (the displaced load)
+devices = ["dt2"]
+mark = "D"
+users = ["core/voice-pool"]
+doc = "The finished frame of the next block: a module may move a track's slot words, sound block and mask bits to another slot (redo the load, exit 1)."
+
+# Live recording (the recorder FUN_40048fb2, h_strict 352d15c2...) asks `track_not_midi(obj, track)` before it stores a note played while others are
+# held: 1 (an audio track) replaces the trig's notes, 0 (a MIDI track) adds the note as the next of NOT2..NOT4 (0x40 + semitones from NOT1).
+[[site]]
+name = "cf.voice.site.rec_chord"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "352d15c2c4edd7717e1afa1924e2754a", offset = 0xa6, len = 6 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "The recorder's `jsr track_not_midi` (6 bytes; obj and track on the stack) that picks replace (audio track) or chord (MIDI track) for a note recorded while others are held."
+
+[[hook]]
+name = "cf.voice.hook.rec_chord"
+site = "cf.voice.site.rec_chord"
+cpu = "cf"
+mode = "retarget"
+regs = { in = [], clobbers = ["ccr"] }
+handler = { sig = "u32 (void *obj, u32 track)", args = ["sp+4", "sp+8"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/voice-pool"]
+doc = "Replace or chord for a note recorded while others are held: a module may answer chord (0) for an audio track."
+
+[[fn]]
+name = "cf.voice.fn.track_not_midi"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+sig = "u32 (void *obj, u32 track)"
+rule = { kind = "cf_func", hash = "3c913dbf102c1ca92387d34629c81aa8", offset = 0x0, len = 4 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "1 for an audio track (bit `track` of the pattern's MIDI-track mask clear), else 0 (DT2 1.17 0x4003630c)."
+
+# The recorder's caller (the UI task's handler of a recorded note event, FUN_400318c6) calls rec_note with the event's track, note, velocity, the
+# `fresh` flag, step and micro timing. core/voice-pool retargets that call: a fifth to twelfth note of a held chord goes to a neighbouring step.
+[[site]]
+name = "cf.voice.site.rec_note"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "73c488fc1002222e8efd212a7657614e", offset = 0x19a, len = 6 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "The `jsr rec_note` (6 bytes; ten arguments on the stack) of the handler of a note played in live recording."
+
+[[hook]]
+name = "cf.voice.hook.rec_note"
+site = "cf.voice.site.rec_note"
+cpu = "cf"
+mode = "retarget"
+regs = { in = [], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+handler = { sig = "void (void *project, u32 track, i32 note, i32 velocity, i32 fresh, i32 step, i32 micro, i32 a, i32 b, i32 c)", args = ["sp+4", "sp+8", "sp+12", "sp+16", "sp+20", "sp+24", "sp+28", "sp+32", "sp+36", "sp+40"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/voice-pool"]
+doc = "Each note of live recording before it is stored: a module may store it on another step or with another micro timing (call rec_note)."
+
+[[fn]]
+name = "cf.voice.fn.rec_note"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+sig = "void (void *project, u32 track, i32 note, i32 velocity, i32 fresh, i32 step, i32 micro, i32 a, i32 b, i32 c)"
+rule = { kind = "cf_func", hash = "352d15c2c4edd7717e1afa1924e2754a", offset = 0x0, len = 4 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "The live recorder (DT2 1.17 0x40048fb2): stores one played note on `step` of the track: a new trig with NOT1 (`fresh` not 0, or an audio track), or the next of NOT2..NOT4 of the step's trig (0x40 + semitones from NOT1; a fifth note is dropped); the velocity and, unquantised, the micro timing `micro` (-23..23 of 24 per step)."
+
+[[fn]]
+name = "cf.voice.fn.rec_pattern"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+sig = "void *(void *project)"
+rule = { kind = "cf_func", hash = "2cbffb70e16a6459e9657de30ece843f", offset = 0x0, len = 4 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "The project's current pattern object (DT2 1.17 0x400428ea)."
+
+[[fn]]
+name = "cf.voice.fn.rec_track"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+sig = "void *(void *pattern, u32 track)"
+rule = { kind = "cf_func", hash = "7dee1fc4b084c30b0d79bd7724e779ee", offset = 0x0, len = 4 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "The track object of a pattern (DT2 1.17 0x4003f304), the first argument of the step accessors."
+
+[[fn]]
+name = "cf.voice.fn.trig_on"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+sig = "u8 (void *track, i32 step)"
+rule = { kind = "cf_func", hash = "09efd8b0f8bb891963214b1ba229c5a4", offset = 0x0, len = 4 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "Not 0 when the step holds a trig (DT2 1.17 0x400542ca)."
+
+[[fn]]
+name = "cf.voice.fn.trig_note4"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+sig = "u8 (void *track, i32 step)"
+rule = { kind = "cf_func", hash = "0b6e2e97e007469efbf746189d6d5fab", offset = 0x0, len = 4 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "NOT4 of the step's trig, 0x40 + semitones from NOT1, 0xff when the trig has fewer than four notes (DT2 1.17 0x4005680c)."
+
+[[fn]]
+name = "cf.voice.fn.trig_micro_set"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+sig = "void (void *track, i32 step, i32 value)"
+rule = { kind = "cf_func", hash = "7c81b216aad9f9b70c7f8040f328a466", offset = 0x0, len = 4 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "Sets the micro timing of the step's trig: value 0x40 + n, n clamped to -23..23 (n / 24 of a step, the MICRO TIMING menu's 23/384; DT2 1.17 0x40056d66)."
+
+[[fn]]
+name = "cf.voice.fn.track_len"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+sig = "i32 (void *track)"
+rule = { kind = "cf_func", hash = "cf359132014117bfee6f2cf0e5fb8ff5", offset = 0x0, len = 4 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "The track's length in steps (DT2 1.17 0x40054a6c)."
+
+[[fn]]
+name = "cf.voice.fn.rec_quantize"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+sig = "i32 (void *obj)"
+rule = { kind = "cf_func", hash = "c76641bf07354a5e01de62e13e98da4a", offset = 0x0, len = 4 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "Not 0 when live recording is quantised (the recorder calls it with project + 0x30 and then stores no micro timing; DT2 1.17 0x4004caf8)."
+
+[[fn]]
+name = "cf.voice.fn.rec_remap"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+sig = "i32 (void *track)"
+rule = { kind = "cf_func", hash = "87b538b86a62a20ded59217b315771fb", offset = 0x0, len = 4 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "Not 0 when the track maps a recorded step through its step table (the count byte at +0x5a4 of the track's data is not 0; the recorder then stores the note on the mapped step; DT2 1.17 0x400561ec)."
+
+# Note lists (out/runs/note-list): the pattern's note pool keeps a linked list of 6-byte entries {track, step, note, velocity, length, micro} per
+# step; a stock trig is 4 entries. A list is read into a vector of 4-byte elements {note, velocity, length, micro} and written back whole.
+[[fn]]
+name = "cf.voice.fn.pool_write"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+sig = "void (void *pool, u32 track, i32 step, const void *vec)"
+rule = { kind = "cf_func", hash = "01b88b7519ea3d3e5f357a73eb57fb75", offset = 0x0, len = 4 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "Writes the list of (track, step) from a vector {begin, end, cap} of 4-byte elements: frees the old entries, takes free entries upward from the last and links them; a full pool cuts the list (DT2 1.17 0x400392be, NotePoolStepChangedInfo)."
+
+[[fn]]
+name = "cf.voice.fn.vec_resize"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+sig = "void (void *vec, u32 n, const void *fill)"
+rule = { kind = "cf_func", hash = "1c500e44b4f27517c8dc702157870087", offset = 0x0, len = 4 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "Resizes a vector of 4-byte elements to n, new elements a copy of *fill (DT2 1.17 0x401ad19e)."
+
+[[site]]
+name = "cf.voice.site.not_resize"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "471cc4e21b56cb4c33a1fdc447204ae3", offset = 0x52, len = 6 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "The `jsr vec_resize` (6 bytes; vector, 4, fill on the stack) of the NOTn setter (DT2 1.17 0x40059100): the step's list is cut or padded to four entries before NOTn is set."
+
+[[hook]]
+name = "cf.voice.hook.not_resize"
+site = "cf.voice.site.not_resize"
+cpu = "cf"
+mode = "retarget"
+regs = { in = [], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+handler = { sig = "void (void *vec, u32 n, const void *fill)", args = ["sp+4", "sp+8", "sp+12"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/voice-pool"]
+doc = "The resize of a step's list before a NOTn edit: a module may keep a longer list (call vec_resize to pad)."
+
+[[site]]
+name = "cf.voice.site.reset_notes"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "79dd5189adabfd030d0d6bd18db59631", offset = 0xb2, len = 6 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "The trig reset (DT2 1.17 0x4005937c; a2 the track object, d2 the step): `pea (-1).w; move.l d2,-(sp)` (6 bytes, a branch target) start its NOT2 = none call, after the NOT1 call of a step without a trig."
+
+[[hook]]
+name = "cf.voice.hook.reset_notes"
+site = "cf.voice.site.reset_notes"
+cpu = "cf"
+mode = "replace"
+tail = true
+exits = ["cf.voice.site.reset_notes + 6"]
+regs = { in = ["d2", "a2"], clobbers = ["ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/voice-pool"]
+doc = "A trig reset clears NOT2..NOT4: a module may cut the step's list to four entries first (redo the two pushes, exit 1)."
+
+[[site]]
+name = "cf.voice.site.rec_len"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "a9a4a5c8846a62d88fab856690bd68ba", offset = 0x240, len = 6 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "The live recorder's note-off (DT2 1.17 0x40046cbc(project, track, note, duration)): `jsr len_set_all` (6 bytes; track object, step, length on the stack) sets the length of every entry of the step the note was recorded on; the note is the function's third argument, 0x10(a6)."
+
+[[hook]]
+name = "cf.voice.hook.rec_len"
+site = "cf.voice.site.rec_len"
+cpu = "cf"
+mode = "retarget"
+regs = { in = ["a6"], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+handler = { sig = "void (void *track, i32 step, i32 len)", args = ["sp+4", "sp+8", "sp+12"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/voice-pool"]
+doc = "The length of a note let go in live recording: a module may set it on that note only (the note at 0x10(a6)); else call len_set_all."
+
+[[fn]]
+name = "cf.voice.fn.len_set_all"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+sig = "void (void *track, i32 step, i32 len)"
+rule = { kind = "cf_func", hash = "0ce31a288b6d61127f86a1b6d2c53227", offset = 0x0, len = 4 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "Sets the length byte of every entry of the step's list (DT2 1.17 0x40056b9e)."
+
+[[fn]]
+name = "cf.voice.fn.rec_step_map"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+sig = "i32 (void *track, i32 step)"
+rule = { kind = "cf_func", hash = "c66ad224d335b396e6a6181262e3d721", offset = 0x0, len = 4 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "The step a recorded step maps to when rec_remap is not 0 (DT2 1.17 0x40056220)."
+
+[[data]]
+name = "cf.voice.data.len_table"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_ptr", hash = "e17112316e2cef97a3ebdd4ec57cc849", offset = 0x712, len = 516 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "The note length table (s32 x 129): a trig's amp and filter length counters start at word len + 1 (len 0..127 from the note entry, else the track's +0x481); the block interrupt's `lea table,a1`."
+
+[[site]]
+name = "cf.voice.site.note_add_resize"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "cc9b3e5d6dc67fa94aa0536f6de6b164", offset = 0x7c, len = 6 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "The `jsr vec_resize` (6 bytes; vector, 4, fill) of the relative NOT1 edit (DT2 1.17 0x4005950c, from TrigParameterSet::vfunc_19, the NOTE knob on a held trig): the list is cut or padded to four before NOT1 += delta."
+
+[[hook]]
+name = "cf.voice.hook.note_add_resize"
+site = "cf.voice.site.note_add_resize"
+cpu = "cf"
+mode = "retarget"
+regs = { in = [], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+handler = { sig = "void (void *vec, u32 n, const void *fill)", args = ["sp+4", "sp+8", "sp+12"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/voice-pool"]
+doc = "The resize of a step's list before a relative NOT1 edit: a module may keep a longer list (call vec_resize to pad)."
+
+[[site]]
+name = "cf.voice.site.trig_vel_set"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "e3968a6fa24842bc3848ed57527f3781", offset = 0x244, len = 6 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "TrigParameterSet::vfunc_17 (DT2 1.17 0x4003c78c, a trig parameter set to a value): `jsr vel_set_all` (6 bytes; track object, step, velocity), which writes every entry of the step's list."
+
+[[hook]]
+name = "cf.voice.hook.trig_vel_set"
+site = "cf.voice.site.trig_vel_set"
+cpu = "cf"
+mode = "retarget"
+regs = { in = [], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+handler = { sig = "void (void *track, i32 step, i32 value)", args = ["sp+4", "sp+8", "sp+12"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/voice-pool"]
+doc = "A trig's velocity set to a value: a module may leave the notes with a velocity of their own (else call vel_set_all)."
+
+[[site]]
+name = "cf.voice.site.trig_len_set"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "e3968a6fa24842bc3848ed57527f3781", offset = 0x258, len = 6 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "TrigParameterSet::vfunc_17 (DT2 1.17 0x4003c78c): `jsr len_set_all` (6 bytes; track object, step, length), which writes every entry of the step's list."
+
+[[hook]]
+name = "cf.voice.hook.trig_len_set"
+site = "cf.voice.site.trig_len_set"
+cpu = "cf"
+mode = "retarget"
+regs = { in = [], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+handler = { sig = "void (void *track, i32 step, i32 value)", args = ["sp+4", "sp+8", "sp+12"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/voice-pool"]
+doc = "A trig's length set to a value: a module may leave the notes with a length of their own (else call len_set_all)."
+
+[[fn]]
+name = "cf.voice.fn.vel_set_all"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+sig = "void (void *track, i32 step, i32 vel)"
+rule = { kind = "cf_func", hash = "b26153ec8c335c4816c3e9f1d9d9f046", offset = 0x0, len = 4 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "Sets the velocity byte of every entry of the step's list (DT2 1.17 0x400569da)."
+
+# The sequencer's step callback (no cfdb function: found by its words) clears, at each step, the trig of every track whose live-recorded note is
+# still held (the recorder's deque at project + 0x6e0e0 + 0x28 t has notes, none on this step): a held note overwrites the trigs it passes.
+[[site]]
+name = "cf.voice.site.rec_pass_clear"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_words", as = "code", words = [0x4e957180, 0x2f002f02, 0x2f0b4e94, 0x4fef0020, 0x60ba4cd7], offset = 4, len = 8 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "DT2 1.17 0x40062d78: `move.l d0,-(sp); move.l d2,-(sp); move.l a3,-(sp); jsr (a4)` (8 bytes) call the trig clear 0x40059ac0(track object a3, step d2, flag d0) for track d3 in the loop over the tracks with a held live-recorded note; the caller pops the three pushes after."
+
+[[hook]]
+name = "cf.voice.hook.rec_pass_clear"
+site = "cf.voice.site.rec_pass_clear"
+cpu = "cf"
+mode = "replace"
+tail = true
+exits = ["cf.voice.site.rec_pass_clear + 8"]
+regs = { in = ["d0", "d2", "d3", "a3", "a4"], clobbers = ["d1", "a0", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/voice-pool"]
+doc = "The clear of a step a held live-recorded note passes: a module may skip it for a track (redo the three pushes, call (a4) or not, exit 1)."

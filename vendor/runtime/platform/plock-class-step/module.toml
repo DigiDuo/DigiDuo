@@ -1,0 +1,108 @@
+[module]
+id = "core/plock-class-step"
+version = "0.1.0"
+name = "P-lock class step"
+category = "core"
+role = "adapter"
+type = "framework"
+author = "digikit"
+status = "experimental"
+summary = "Optional fix: a p-lock turn with FUNC held uses the parameter's own class step (FUNC + TUNE with a trig held snaps to octaves), as the turn without a held trig does"
+requires = ["core/rows"]
+conflicts = []
+ports = ["dt2-1.17", "dn2-1.12"]
+
+[targets]
+"dt2-1.17" = "experimental"
+"dn2-1.12" = "experimental"
+
+# A turn with a trig held edits the lock through SoundParameterSet vtable +0x4c, which steps the value with vtable +0x20 (add and clamp) and is not told about
+# FUNC. The turn without a held trig (vtable +0x2c) calls the value class's step function when FUNC is held and the class has one (finding 160). The hook
+# replaces the step call of +0x4c: with FUNC held and a step function in the code's class row it calls that function as +0x2c does; otherwise the stock
+# step runs. See src/hook.s.
+
+# DN2 1.12: this hook alone. DT2 1.17: one object with the TRK hook and the FUNC lead-in below, which share hook.s's flag `plock_stepped`.
+[[object]]
+path = "build/plock-class-step.dko.json"
+sources = ["src/hook.s", "src/ctl.c"]
+place = "cf.expansion"
+devices = ["dn2"]
+
+[object.externs]
+pcs_key_down = "cf.input.fn.key_down"
+pcs_value_class = "cf.param.fn.value_class"
+pcs_table = "pf_table"            # core/rows' copy of the descriptor table: it has the rows of module parameters
+pcs_site = "cf.param.site.lock_delta.step_call"
+
+[[object]]
+path = "build/plock-dt2.dko.json"
+sources = ["src/hook.s", "src/trk.s", "src/lead_in.s", "src/turn.s", "src/ctl.c"]
+place = "cf.expansion"
+devices = ["dt2"]
+
+[object.externs]
+pcs_key_down = "cf.input.fn.key_down"
+pcs_value_class = "cf.param.fn.value_class"
+pcs_table = "pf_table"            # core/rows' copy of the descriptor table: it has the rows of module parameters
+pcs_site = "cf.param.site.lock_delta.step_call"
+pts_key_down = "cf.input.fn.key_down"
+pts_value_class = "cf.param.fn.value_class"
+pts_table = "pf_table"
+pts_site = "cf.param.site.lock_set.range_call"
+pli_site = "cf.param.site.page_turn.lead_in"
+ptu_site = "cf.param.site.turn.step_call"
+
+[[op]]
+op = "hook"
+hook = "cf.param.hook.lock_step"
+to = "plock_class_step_hook"
+
+[[claim]]
+resource = "cf.param.site.lock_delta.step_call"
+
+# TRK + turn edits every step through the lock setter (page vtable +0x5c), which adds the delta and clamps and is not told about FUNC either; with FUNC
+# held the delta is the coarse one, so FUNC + TUNE jumps by a coarse add instead of one octave. The second hook gives that edit the same class step.
+# See src/trk.s. DT2 only: the DN2 1.12 site is not declared.
+
+[[op]]
+op = "hook"
+hook = "cf.param.hook.lock_set_step"
+to = "plock_trk_step_hook"
+devices = ["dt2"]
+
+[[claim]]
+resource = "cf.param.site.lock_set.range_call"
+
+# The FUNC lead-in: the page turn re-arms the encoder's lead-in after a class step only when SoundParameterSet +0x2c reports one, so the lock edits above
+# stepped once per encoder event, several octaves per detent. The third hook re-arms it when they took a class step in that event (their flag
+# `plock_stepped`): one step per detent, as without a trig. See src/lead_in.s. DT2 only (the DN2 1.12 site is not declared).
+
+[[op]]
+op = "hook"
+hook = "cf.param.hook.page_turn_lead_in"
+to = "plock_lead_in_hook"
+devices = ["dt2"]
+
+[[claim]]
+resource = "cf.param.site.page_turn.lead_in"
+
+# The plain turn: a module parameter with a plain-turn function (dk_param_plain, core/services/machines; its class row has the mark "dkpl") gets the
+# module's value instead of the stock add and clamp, without FUNC on the page (this hook, SoundParameterSet +0x2c), with a trig held (hook.s) and with
+# TRK (trk.s). XFADE's SPD keeps a plain turn in its free range: only FUNC enters the bar lengths. See src/turn.s. DT2 only (the DN2 1.12 site is not
+# declared; there hook.s alone takes the trig-held plain turn).
+
+[[op]]
+op = "hook"
+hook = "cf.param.hook.turn_step"
+to = "plock_turn_step_hook"
+devices = ["dt2"]
+
+[[claim]]
+resource = "cf.param.site.turn.step_call"
+
+# TUNE SNAP (SETTINGS > DIGIKIT): OCT (0, the class step: octaves, stock) or SEMI (1: a TUNE code steps by whole semitones in the two lock edits; the
+# turn without a trig stays stock). One byte (`plock_tune_semi`, hook.s, OCT at every boot); the DIGIKIT menu sets it through `plock_class_step_ctl`
+# (the info table entry `plock_class_step_info`) and keeps it in the settings key seq/tune_snap.
+[[info]]
+name = "plock_class_step_info"
+symbol = "plock_class_step_info"

@@ -1,0 +1,55 @@
+[module]
+id = "tkt/fm-drum"
+version = "0.1.0"
+name = "FM DRUM"
+category = "machines"
+type = "machine"
+author = "tkt"
+status = "experimental"
+summary = "The Digitone II FM DRUM voice, run from the user's own DN2 image."
+dynamic = true
+ports = ["dt2-1.17"]
+requires = []
+conflicts = []
+
+[targets]
+"dt2-1.17" = "experimental"
+
+# The DSP voice is the Digitone II 1.12 FM DRUM code itself, lifted at build time from the user's own DN2 image by tools/dsplift
+# (`uv run python -m tools.dsplift.lift fm-drum`, manifest tools/dsplift/manifests/fm-drum.json) into out/dsplift/fm-drum.dko.json and
+# merged into the DSP object below (`merge`). The 32 transients go beside it (out/dsplift/fm-drum.transients.wav): the module loads that
+# file into entry 0 of its sample pool (src/module.c). Without the image the object is not built: `patchkit build` skips it, the rig
+# suites skip the module and `pack` names the command (findings 176, 178). src/dsp/fm_drum.s is the adapter; src/dsp/fm_drum_params.inc
+# the parameter block that the shared core's dsp-link chunk writes per track. src/rows.c is the row table (finding 180): TUNE is the stock
+# TUNE, six parameter words on the stock slots 26, 27, 31..34 and 23 extended rows on four SYN knob pages. The local renderer reads
+# out/dsplift/fm-drum.inc, generated from the same user's firmware (../FM.md).
+[[machine]]
+id = "fm_drum"
+
+[[object]]
+path = "build/fm_drum-cf.dko.json"
+sources = ["src/module.c", "src/rows.c"]
+place = "cf.expansion"
+
+[[object]]
+path = "build/fm_drum-dsp.dko.json"
+sources = ["src/dsp/fm_drum.s"]
+merge = ["out/dsplift/fm-drum.dko.json"]
+place = "dsp.l2"
+
+[conformance]
+fixtures = ["sample-pool"]
+sample_records = "_fm_drum_sample_rec"
+
+[uses.dt2]
+machine_rows = 1
+param_rows = 6
+page_rows = 0
+record_bytes = 2460
+dsp_cost_voice = 9353
+
+[uses.dn2]
+machine_rows = 8
+param_rows = 16
+page_rows = 8
+record_bytes = 0

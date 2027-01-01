@@ -1,0 +1,17 @@
+# Local builds, device files and credentials
+/.work/
+/dist/
+/docs/
+/node_modules/
+.env
+.env.*
+*.syx
+*.dkm
+*.dkport
+*.dksp
+*.dks
+*.wav
+*.MOV
+*.npy
+.DS_Store
+__pycache__/

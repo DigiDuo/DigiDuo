@@ -1,0 +1,39 @@
+[module]
+id = "test/ext-rows"
+version = "0.1.0"
+name = "Extended rows proof"
+category = "test"
+type = "machine"
+author = "test"
+status = "experimental"
+summary = "Neutral proof of extended parameter rows (values in the sound's slab, not DSP words), every display class and four stock knob pages."
+dynamic = true
+ports = ["dt2-1.17"]
+requires = []
+conflicts = []
+
+[targets]
+"dt2-1.17" = "experimental"
+
+# Test fixture (docs/findings/175-dt2-extended-param-rows.md): machine `ext` with one DSP word (Level, test/sine's DSP reads word 0) and twelve extended rows
+# (`<dk/page/ext.h>` records), one of each display class, on four knob pages. Digitakt II only: the extended rows need the sound getter and setter hooks of
+# machines.dks, which only that port has.
+[[machine]]
+id = "ext"
+dsp = "sn"
+
+[[object]]
+path = "build/ext-rows-cf.dko.json"
+sources = ["src/module.c"]
+place = "cf.expansion"
+
+[[object]]
+path = "build/ext-rows-dsp.dko.json"
+sources = ["../sine/src/dsp/sine.s"]
+place = "dsp.l2"
+
+[uses.dt2]
+machine_rows = 1
+param_rows = 13
+page_rows = 0
+record_bytes = 2644

@@ -1,0 +1,278 @@
+{
+  "name": "fm-drum",
+  "about": "DN2 1.12 FM DRUM voice: init, trigger, setup, engine, the seven algorithm bodies, kernels K1 to K4, envelopes, noise, transient, filter, fold, mix and the shared routines (findings 166, 172, 177). Addresses only; the bytes come from the user's image at build time.",
+  "image": {
+    "file": "Digitone_II_OS1.12.syx",
+    "sha256": "7e5b8a733d4ab1fdf7e5d22757f7d8eddaa3cbf71d0858874a791844c02ceb35",
+    "sharcdb": "dn2-1.12"
+  },
+  "text": [
+    {
+      "name": "fmd_voice",
+      "start": "0x1c705b",
+      "end": "0x1c8120"
+    },
+    {
+      "name": "fmd_k123",
+      "start": "0x1c3a0f",
+      "end": "0x1c3daf"
+    },
+    {
+      "name": "fmd_k4",
+      "start": "0x1c4012",
+      "end": "0x1c413e"
+    },
+    {
+      "name": "fmd_fold",
+      "start": "0x1c87d4",
+      "end": "0x1c8ac4"
+    },
+    {
+      "name": "fm_op_init",
+      "start": "0x1c3554",
+      "end": "0x1c35a7"
+    },
+    {
+      "name": "noise_seed",
+      "start": "0x1c4bb6",
+      "end": "0x1c4be1"
+    },
+    {
+      "name": "noise_filter",
+      "start": "0xb8135a",
+      "end": "0xb8144d"
+    },
+    {
+      "name": "powf",
+      "start": "0x1c0c76",
+      "end": "0x1c0e23"
+    },
+    {
+      "name": "fdiv",
+      "start": "0x1c06ba",
+      "end": "0x1c0775"
+    },
+    {
+      "name": "truncf",
+      "start": "0x1c07cc",
+      "end": "0x1c07e3"
+    },
+    {
+      "name": "recips",
+      "start": "0xb8b526",
+      "end": "0xb8b538"
+    }
+  ],
+  "data": [
+    {
+      "name": "powf_tables",
+      "start": "0x241190",
+      "end": "0x241230"
+    },
+    {
+      "name": "fm_op_defaults",
+      "start": "0x25d980",
+      "end": "0x25e190"
+    },
+    {
+      "name": "fmd_tables",
+      "start": "0x266ac0",
+      "end": "0x266e08"
+    },
+    {
+      "name": "fmd_fold_tables",
+      "start": "0x2673a8",
+      "end": "0x268430"
+    },
+    {
+      "name": "noise_coefs",
+      "start": "0x26c3b8",
+      "end": "0x26d3a0"
+    },
+    {
+      "name": "wave_bank",
+      "start": "0x200779f8",
+      "end": "0x2008823c"
+    }
+  ],
+  "entries": {
+    "fmd_init": "0x1c7069",
+    "fmd_trigger": "0x1c71c5",
+    "fmd_setup": "0x1c731a",
+    "fmd_engine": "0x1c778b",
+    "fdiv": "0x1c06ba",
+    "powf": "0x1c0c76",
+    "truncf": "0x1c07cc",
+    "noise_seed": "0x1c4bb6"
+  },
+  "tables": [
+    {
+      "at": "0x266cc4",
+      "words": 7
+    },
+    {
+      "at": "0x266ce0",
+      "words": 7
+    }
+  ],
+  "external": [
+    {
+      "name": "transients",
+      "about": "32 mono s16 PCM streams at 48 kHz that the trigger finds through the directory at 0x266d08 ({u32 byte address, u32 samples} x 32). Placed in a file (out/dsplift/fm-drum.transients.bin and .wav), not in lift.data: the module loads it into the DT2 sample pool and adds the pool base to the 32 directory words, which the lift turns into byte offsets (findings 177 section 4, 178).",
+      "start": "0x8045b0c8",
+      "end": "0x804abe88",
+      "directory": "0x266d08",
+      "entries": 32,
+      "stride": 8,
+      "place": "file",
+      "pcm16_rate": 48000
+    }
+  ],
+  "abs24": [
+    "0x1c0dc5",
+    "0x1c4bc1",
+    "0x1c4bca",
+    "0x1c70b1",
+    "0x1c70c2",
+    "0x1c70ce",
+    "0x1c7185",
+    "0x1c718c",
+    "0x1c719b",
+    "0x1c7217",
+    "0x1c7226",
+    "0x1c7232",
+    "0x1c723e",
+    "0x1c724a",
+    "0x1c7292",
+    "0x1c72ac",
+    "0x1c730e",
+    "0x1c7389",
+    "0x1c7398",
+    "0x1c73e8",
+    "0x1c740a",
+    "0x1c74ce",
+    "0x1c762c",
+    "0x1c763e",
+    "0x1c7926",
+    "0x1c7977",
+    "0x1c79d5",
+    "0x1c7a1c",
+    "0x1c7a65",
+    "0x1c7ac7",
+    "0x1c7b10",
+    "0x1c7b59",
+    "0x1c7bbb",
+    "0x1c7c04",
+    "0x1c7c4d",
+    "0x1c7caf",
+    "0x1c7cf8",
+    "0x1c7d41",
+    "0x1c7da3",
+    "0x1c7dec",
+    "0x1c7e3c",
+    "0x1c7ec7",
+    "0x1c7f17",
+    "0x1c7f67",
+    "0x1c7fef",
+    "0x1c803f",
+    "0x1c808f",
+    "0x1c87fa",
+    "0xb81439",
+    "0xb81440"
+  ],
+  "abs32": [
+    "0x1c0ca3",
+    "0x1c0ce1",
+    "0x1c0cec",
+    "0x1c0cf8",
+    "0x1c0d83",
+    "0x1c0df6",
+    "0x1c0dfc",
+    "0x1c0e1f",
+    "0x1c3561",
+    "0x1c3566",
+    "0x1c4bc5",
+    "0x1c4bce",
+    "0x1c7095",
+    "0x1c70a4",
+    "0x1c70b5",
+    "0x1c70c6",
+    "0x1c70d2",
+    "0x1c70dc",
+    "0x1c70df",
+    "0x1c7189",
+    "0x1c7192",
+    "0x1c719f",
+    "0x1c721b",
+    "0x1c722a",
+    "0x1c7236",
+    "0x1c7242",
+    "0x1c724e",
+    "0x1c7298",
+    "0x1c72b2",
+    "0x1c7314",
+    "0x1c738d",
+    "0x1c739e",
+    "0x1c73b2",
+    "0x1c73ec",
+    "0x1c7410",
+    "0x1c746d",
+    "0x1c74d4",
+    "0x1c7630",
+    "0x1c7642",
+    "0x1c77c6",
+    "0x1c792a",
+    "0x1c797b",
+    "0x1c79d9",
+    "0x1c7a20",
+    "0x1c7a69",
+    "0x1c7acb",
+    "0x1c7b14",
+    "0x1c7b5d",
+    "0x1c7bbf",
+    "0x1c7c08",
+    "0x1c7c51",
+    "0x1c7cb3",
+    "0x1c7cfc",
+    "0x1c7d45",
+    "0x1c7da7",
+    "0x1c7df0",
+    "0x1c7e40",
+    "0x1c7ecb",
+    "0x1c7f1b",
+    "0x1c7f6b",
+    "0x1c7ff3",
+    "0x1c8043",
+    "0x1c8093",
+    "0x1c8117",
+    "0x1c87fe",
+    "0x1c8894",
+    "0x1c889d",
+    "0x1c88df",
+    "0x1c88f0",
+    "0x1c8902",
+    "0x1c894d",
+    "0x1c895e",
+    "0x1c8970",
+    "0x1c89bb",
+    "0x1c89cc",
+    "0x1c89de",
+    "0x1c8a37",
+    "0xb81418",
+    "0xb8143d",
+    "0xb81444"
+  ],
+  "rel24": [
+    "0x1c0cf2",
+    "0x1c3a57",
+    "0x1c3b69",
+    "0x1c3c79",
+    "0x1c4055",
+    "0x1c74f8",
+    "0x1c75e4",
+    "0x1c75ec",
+    "0x1c75f4",
+    "0x1c7677",
+    "0x1c8875"
+  ]
+}

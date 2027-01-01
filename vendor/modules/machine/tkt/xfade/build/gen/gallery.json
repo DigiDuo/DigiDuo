@@ -1,0 +1,110 @@
+{
+  "machines": [
+    {
+      "devices": {
+        "dt2": {
+          "clone_of": 0,
+          "knobs": [
+            {
+              "slot": 0,
+              "stock": 202
+            },
+            {
+              "param": "play",
+              "slot": 1
+            },
+            {
+              "param": "crossfade",
+              "slot": 2
+            },
+            {
+              "slot": 3,
+              "stock": 205
+            },
+            {
+              "param": "start",
+              "slot": 4
+            },
+            {
+              "param": "length",
+              "slot": 5
+            },
+            {
+              "param": "speed",
+              "slot": 6
+            },
+            {
+              "slot": 7,
+              "stock": 209
+            }
+          ],
+          "level": 10,
+          "name": "XFADE",
+          "own_dsp": false,
+          "page": null,
+          "position": null,
+          "short": "XFAD",
+          "type": null
+        }
+      },
+      "id": "xfade",
+      "name": "XFADE",
+      "short": "XFAD"
+    }
+  ],
+  "module": "tkt/xfade",
+  "params": {
+    "dt2": [
+      {
+        "default": 768,
+        "id": "play",
+        "max": 768,
+        "min": 0,
+        "name": "Play",
+        "short": "PLAY",
+        "slot": 1,
+        "template": 203
+      },
+      {
+        "default": 0,
+        "id": "crossfade",
+        "max": 32512,
+        "min": 0,
+        "name": "Crossfade",
+        "short": "XFD",
+        "slot": 2,
+        "template": 204
+      },
+      {
+        "default": 0,
+        "id": "start",
+        "max": 32512,
+        "min": 0,
+        "name": "Start",
+        "short": "STRT",
+        "slot": 4,
+        "template": 204
+      },
+      {
+        "default": 32512,
+        "id": "length",
+        "max": 32512,
+        "min": 0,
+        "name": "Length",
+        "short": "LEN",
+        "slot": 5,
+        "template": 204
+      },
+      {
+        "default": 16384,
+        "id": "speed",
+        "max": 32512,
+        "min": 0,
+        "name": "Speed",
+        "short": "SPD",
+        "slot": 6,
+        "template": 204
+      }
+    ]
+  }
+}

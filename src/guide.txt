@@ -1,0 +1,70 @@
+DigiDuo v0.1 | Digitakt II OS 1.17
+Experimental. Back up projects and samples and keep the stock recovery image.
+Keep the generated files private. Use only the matching components in this ZIP.
+The main OS update leaves the bootloader unchanged.
+
+Verify from the extracted folder with shasum -a 256 -c Components/SHA256SUMS
+Firmware SHA-256 @FIRMWARE@
+
+Installation
+------------
+1. Extract the ZIP. Load DigiDuo Firmware v0.1.syx onto your Digitakt II as
+   usual. Wait for startup. “Core only” is expected on a clean installation.
+2. Open Finish DigiDuo Setup.html in desktop Chrome. Connect your Digitakt II
+   in USB MIDI mode, close other MIDI apps and click Finish setup. Allow MIDI
+   access. Keep power, USB and the page connected until setup confirms success.
+   Setup installs the menu, port, services, five machines and both @BANK@ sample
+   banks. It replaces the active machine selection. Save any backup offered.
+   If interrupted, wait for startup and run setup again with the same ZIP.
+   Never send this build to a Digitone II.
+3. Select a track and use FUNC + SRC to choose a machine. Use SRC with
+   UP or DOWN to change pages. Assign a stock sample to XFADE on D.
+
+@VOICES@All tracks default to Dynamic. One track can use all 16 voices. The total
+across tracks is 16. A new note can replace an older note when all voices
+are in use. The machines reduce their level as more notes sound on the
+same track to leave room for loud chords.
+MIDI channel assignments are project settings and
+are independent of voice allocation. Direct Jump and Tune Snap are included.
+
+@EDITOR@XFADE
+-----
+A TUNE changes pitch by changing the playback rate.
+B PLAY selects forward, reverse or the looped form of either.
+C XFD crossfades up to half a loop, including with stretch disabled.
+D SAMP selects a stock sample.
+E STRT and F LEN set the region. Its end is limited to the sample end.
+G SPEED stretches time independently of pitch. Zero bypasses stretching.
+  @SPEED@
+H LEV sets the level.
+
+Playback uses a live onset detector until background analysis finishes.
+The first scan can take time. Rapid parameter changes can overshoot
+before reversing direction. Timing on a physical device is unknown.
+
+External control
+----------------
+Wavetone uses alternate CCs for five Digitakt track conflicts. The original
+NRPN assignments remain unchanged.
+
+  Wavetone                    Digitone CC   Digitakt CC   NRPN MSB / LSB
+  Osc 2 linear offset              52           32           1 / 85
+  Osc 2 wave table                 53            8           1 / 86
+  Oscillator drift                 55           35           1 / 88
+  Noise attack                     56           36           1 / 89
+  Noise hold                       57           37           1 / 90
+
+Swarmer uses the stock Digitakt TUNE control on CC 16. The Digitakt
+envelopes, gain and filters affect the final sound.
+
+Credits
+-------
+DigiDuo is an independent build derived from digikit, modified 2026-12-29.
+Copyright (C) 2026 Em D (digikit). Thanks to Em D and the contributors
+for the runtime, SDK, patching tools and emulator.
+Covered software is redistributable under AGPL-3.0-or-later with the
+terms in NOTICE, without warranty. Get the corresponding source from
+DigiDuo source in the footer on the same builder page.
+digikit by Em D - https://github.com/ElekLabs/digikit
+See LICENSE and NOTICE for the software terms. These do not grant rights
+to Elektron firmware. This build is unaffiliated with Elektron.

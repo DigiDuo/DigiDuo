@@ -1,0 +1,82 @@
+{
+  "inputs": [
+    {
+      "name": "Digitakt_II_OS1.17.syx",
+      "size": 1882016,
+      "sha256": "26c22f6652625ac2cfd47f7ee970d388ed8b6427dae3563c0a6a2f2d334350d5"
+    },
+    {
+      "name": "Digitone_II_OS1.12.syx",
+      "size": 2390304,
+      "sha256": "7e5b8a733d4ab1fdf7e5d22757f7d8eddaa3cbf71d0858874a791844c02ceb35"
+    }
+  ],
+  "files": [
+    {
+      "name": "DigiDuo.syx",
+      "size": 2030880,
+      "sha256": "4e63e9de2030487aa69d4165e6fbf965c12b315c12f34bf1e3dde29e2b09a42e"
+    },
+    {
+      "name": "system.dksp",
+      "size": 244900,
+      "sha256": "ee472854501585ac43c9275e93bb6e2023f9d02d8e4eb34ea9ac222c77baac63"
+    },
+    {
+      "name": "ports/dt2-1.17.dkport",
+      "size": 4964,
+      "sha256": "07f355c280266fc43bb65457db47ecfc1644dc90fc0622ad67aef822a999f448"
+    },
+    {
+      "name": "services/machines.dks",
+      "size": 132924,
+      "sha256": "23a60988ccd5986d16a2cc707495ef8b207bf8c848a637d122825cf2450498a1"
+    },
+    {
+      "name": "services/samples.dks",
+      "size": 41204,
+      "sha256": "d638c4f280a4422f760a8650295e7926e643ab5d34f3ae0474b4894d7983e20c"
+    },
+    {
+      "name": "modules/fm-drum.dkm",
+      "size": 126640,
+      "sha256": "c8fc843c224b2b51e63fef1da914b690a1f0edb93abf7e20fd47f214f2d81dc6"
+    },
+    {
+      "name": "modules/fm-tone.dkm",
+      "size": 81012,
+      "sha256": "2ba9c3200176cb15eed76917c5313687a322e7a746098642bfd1de3a0434ce90"
+    },
+    {
+      "name": "modules/swarmer.dkm",
+      "size": 33312,
+      "sha256": "efde5ba06e2516875624b12bce3345f1f70ccd4d21e334b99c68b0c84d9e7f56"
+    },
+    {
+      "name": "modules/wavetone.dkm",
+      "size": 69220,
+      "sha256": "fba6f536ca50a2579cb64f8395fbc5516237df90e742bad08dafb03cbd890197"
+    },
+    {
+      "name": "modules/xfade.dkm",
+      "size": 44820,
+      "sha256": "886b5e84be1783db0bc0f81919858e67d09e6709e8dbeeb7d3d045296bbda57f"
+    },
+    {
+      "name": "banks/DN2-OSCILLATORS.wav",
+      "size": 364956,
+      "sha256": "9a2c0a85049f462732f3506e5f52453b80f4ac1d95a3e4ee2070257204d42990"
+    },
+    {
+      "name": "banks/FM-DRUM-TRANSIENTS.wav",
+      "size": 331244,
+      "sha256": "30837b2674e8cb5275723406f22008693f13ab532a1426986a422e69c1e9438d"
+    }
+  ],
+  "layout": [
+    3539644,
+    331588,
+    1602400
+  ],
+  "current": true
+}

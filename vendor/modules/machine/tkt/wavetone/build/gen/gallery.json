@@ -1,0 +1,117 @@
+{
+  "machines": [
+    {
+      "devices": {
+        "dt2": {
+          "clone_of": 0,
+          "knobs": [
+            {
+              "slot": 0,
+              "stock": 202
+            },
+            {
+              "param": "osc1_waveform",
+              "slot": 1
+            },
+            {
+              "param": "osc1_lin_offset",
+              "slot": 2
+            },
+            null,
+            {
+              "param": "osc1_phase_dist",
+              "slot": 4
+            },
+            {
+              "param": "osc1_level",
+              "slot": 5
+            },
+            {
+              "param": "osc2_tune",
+              "slot": 6
+            },
+            {
+              "param": "osc2_waveform",
+              "slot": 7
+            }
+          ],
+          "level": 10,
+          "name": "WAVETONE",
+          "own_dsp": false,
+          "page": null,
+          "position": null,
+          "short": "WVT",
+          "type": null
+        }
+      },
+      "id": "wavetone",
+      "name": "WAVETONE",
+      "short": "WVT"
+    }
+  ],
+  "module": "tkt/wavetone",
+  "params": {
+    "dt2": [
+      {
+        "default": 0,
+        "id": "osc1_waveform",
+        "max": 30720,
+        "min": 0,
+        "name": "Osc1 Waveform",
+        "short": "WAV1",
+        "slot": 1,
+        "template": 204
+      },
+      {
+        "default": 12800,
+        "id": "osc1_lin_offset",
+        "max": 25600,
+        "min": 0,
+        "name": "Osc1 Lin Offset",
+        "short": "OFS1",
+        "slot": 2,
+        "template": 204
+      },
+      {
+        "default": 12800,
+        "id": "osc1_phase_dist",
+        "max": 25600,
+        "min": 0,
+        "name": "Osc1 Phase Dist",
+        "short": "PD1",
+        "slot": 4,
+        "template": 204
+      },
+      {
+        "default": 25600,
+        "id": "osc1_level",
+        "max": 32512,
+        "min": 0,
+        "name": "Osc1 Level",
+        "short": "LEV1",
+        "slot": 5,
+        "template": 204
+      },
+      {
+        "default": 16384,
+        "id": "osc2_tune",
+        "max": 31744,
+        "min": 1024,
+        "name": "Osc2 Tune",
+        "short": "TUN2",
+        "slot": 6,
+        "template": 204
+      },
+      {
+        "default": 0,
+        "id": "osc2_waveform",
+        "max": 30720,
+        "min": 0,
+        "name": "Osc2 Waveform",
+        "short": "WAV2",
+        "slot": 7,
+        "template": 204
+      }
+    ]
+  }
+}

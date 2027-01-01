@@ -1,0 +1,101 @@
+{
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "name": "tkt/fm-tone",
+  "implicitDependencies": [
+    "core/services/machines",
+    "core/services/samples",
+    "core/dsp-link",
+    "core/dsp-voice",
+    "dkrt-svc-machines",
+    "dkrt-svc-samples",
+    "core/voice-pool",
+    "tkt/fm-drum"
+  ],
+  "metadata": {
+    "runtimeAcceptance": [
+      {
+        "files": ["tests/sampling-recorder.device.test.ts"],
+        "firmwareOnly": "Boot the full five-machine set with both banks. Check stock recorder controls and mode transitions after the module loader has used the project heap.",
+        "devices": ["dt2"],
+        "dsp": "sharc",
+        "modules": [
+          "tkt/fm-tone",
+          "tkt/fm-drum",
+          "tkt/wavetone",
+          "tkt/swarmer",
+          "tkt/xfade",
+          "core/services/machines",
+          "core/services/samples"
+        ],
+        "plusdrive": true,
+        "dksampleWasm": true
+      },
+      {
+        "files": [
+          "tests/fm-tone.device.test.ts",
+          "tests/fm-voices.device.test.ts",
+          "tests/fm-change.device.test.ts",
+          "tests/fm-mods.device.test.ts"
+        ],
+        "firmwareOnly": "FM TONE on the DT2 with the SHARC DSP: the machines service's block pass after the stock LFO pass, core/dsp-link's DSP blocks chunk in the frame and its early take by core/dsp-voice, the module's voice reading the block; the stock knob page, project save and load, LFO DEST list and grid-recording lock reaching the sound; core/voice-pool's voices",
+        "devices": [
+          "dt2"
+        ],
+        "dsp": "sharc",
+        "modules": [
+          "tkt/fm-tone",
+          "tkt/fm-drum",
+          "tkt/xfade",
+          "core/services/machines",
+          "core/services/samples"
+        ],
+        "plusdrive": true,
+        "dksampleWasm": true,
+        "incidental": [
+          {
+            "module": "tkt/xfade",
+            "reason": "loaded beside the FM machines (the stage asks that they load next to it); its own behaviour is its tests'"
+          },
+          {
+            "module": "tkt/fm-drum",
+            "reason": "the other FM machine, loaded with this one as on a user's card; its behaviour is its own test's"
+          }
+        ]
+      },
+      {
+        "files": [
+          "tests/fm-pages.device.test.ts",
+          "tests/fm-panel.device.test.ts"
+        ],
+        "firmwareOnly": "Every row of FM TONE and FM DRUM on the DT2 firmware: each knob of the four SYN pages turns its row through the stock page and the service's binding, the stock LFO DEST list built by the hooked builder holds exactly the rows with the DN2 LFO mask, a CC and an NRPN of each row take the stock MIDI-in lookup and temporary set, the pages drawn by the stock knob page view at four values of every row. Compare the control pixels with the original OLED captures and hold all 16 dynamic voices while turning three encoders.",
+        "devices": [
+          "dt2"
+        ],
+        "dsp": "sharc",
+        "modules": [
+          "tkt/fm-tone",
+          "tkt/fm-drum",
+          "tkt/xfade",
+          "core/services/machines",
+          "core/services/samples"
+        ],
+        "plusdrive": true,
+        "dksampleWasm": true,
+        "incidental": [
+          {
+            "module": "tkt/xfade",
+            "reason": "loaded beside the FM machines (the stage asks that they load next to it); its own behaviour is its tests'"
+          }
+        ],
+        "sources": [
+          "modules/machine/tkt/fm-tone/src/rows.c",
+          "modules/machine/tkt/fm-tone/src/rows.h",
+          "modules/machine/tkt/fm-tone/tests/rows-host.c",
+          "modules/machine/tkt/fm-drum/src/rows.c",
+          "modules/machine/tkt/fm-drum/src/rows.h",
+          "modules/machine/tkt/fm-drum/tests/rows-host.c"
+        ]
+      }
+    ]
+  }
+}

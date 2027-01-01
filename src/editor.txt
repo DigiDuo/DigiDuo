@@ -1,0 +1,26 @@
+Chord editor preview
+--------------------
+Keep this image paired with the supplied machines.dks. That service
+handles stereo note starts on fresh and reused voices.
+
+In GRID RECORDING, hold an audio trig with a note and press KEYBOARD.
+Release both buttons. The two rows match the physical TRIG keys. Filled
+keys contain a note and a short line marks the selected pitch. The editor
+uses the root, scale and fold settings of the current pattern.
+
+TRIG 1-16       Toggle a pitch. A trig must retain at least one note.
+FUNC + TRIG     Select an existing pitch without removing it.
+UP / DOWN       Change the displayed octave. Other octaves stay intact.
+LEFT / RIGHT    Select a note. LEVEL also moves the selection.
+A / B / C       Pitch, velocity and length of the selected note.
+PAGE            Switch between the keyboard and the list of notes.
+YES             Keep and close on the keyboard. Add a note on the list.
+FUNC + NO       Remove the selected note.
+KEYBOARD        Keep changes and close from either view.
+NO              Restore the chord as it was when the editor opened.
+
+Changes play on the next pass. A trig holds up to 16 notes. Parentheses
+indicate inherited values. LOW, HIGH and HIDDEN count notes outside the
+displayed range or excluded by the scale. The view closes if another
+edit replaces the chord. A full note pool or an interval that cannot be
+encoded leaves the previous chord in place.

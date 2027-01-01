@@ -1,0 +1,306 @@
+{
+  "name": "wavetone",
+  "about": "DN2 1.12 oscillator voice. The user-supplied image provides code and constants. Five sample bank pointers are supplied by the voice adapter from the initialized DN2 banks.",
+  "image": {
+    "file": "Digitone_II_OS1.12.syx",
+    "sha256": "7e5b8a733d4ab1fdf7e5d22757f7d8eddaa3cbf71d0858874a791844c02ceb35",
+    "sharcdb": "dn2-1.12"
+  },
+  "text": [
+    {
+      "name": "noise_seed",
+      "start": "0x1c4bb6",
+      "end": "0x1c4be1"
+    },
+    {
+      "name": "powf",
+      "start": "0x1c0c76",
+      "end": "0x1c0e23"
+    },
+    {
+      "name": "fdiv",
+      "start": "0x1c06ba",
+      "end": "0x1c0775"
+    },
+    {
+      "name": "truncf",
+      "start": "0x1c07cc",
+      "end": "0x1c07e3"
+    },
+    {
+      "name": "recips",
+      "start": "0xb8b526",
+      "end": "0xb8b538"
+    },
+    {
+      "name": "wvt_voice",
+      "start": "0x1c6757",
+      "end": "0x1c705b"
+    },
+    {
+      "name": "osc1",
+      "start": "0x1c413e",
+      "end": "0x1c45de"
+    },
+    {
+      "name": "drift",
+      "start": "0x1c4aac",
+      "end": "0x1c4b54"
+    },
+    {
+      "name": "freq",
+      "start": "0x1c4b54",
+      "end": "0x1c4ba0"
+    },
+    {
+      "name": "filter",
+      "start": "0xb8135a",
+      "end": "0xb8144d"
+    },
+    {
+      "name": "bank",
+      "start": "0xb827d8",
+      "end": "0xb8294a"
+    },
+    {
+      "name": "noise",
+      "start": "0xb8028c",
+      "end": "0xb80546"
+    },
+    {
+      "name": "sine",
+      "start": "0x1c4be1",
+      "end": "0x1c4ca3"
+    }
+  ],
+  "data": [
+    {
+      "name": "powf_tables",
+      "start": "0x241190",
+      "end": "0x241230"
+    },
+    {
+      "name": "fm_op_defaults",
+      "start": "0x25d980",
+      "end": "0x25e190"
+    },
+    {
+      "name": "osc_bank0",
+      "start": "0x2001e888",
+      "end": "0x2001e88c",
+      "pool_base": true
+    },
+    {
+      "name": "osc_bank1",
+      "start": "0x2002f0d0",
+      "end": "0x2002f0d4",
+      "pool_base": true
+    },
+    {
+      "name": "osc_bank2",
+      "start": "0x2002f8d8",
+      "end": "0x2002f8dc",
+      "pool_base": true
+    },
+    {
+      "name": "osc_bank3",
+      "start": "0x20047938",
+      "end": "0x2004793c",
+      "pool_base": true
+    },
+    {
+      "name": "osc_bank4",
+      "start": "0x2005f998",
+      "end": "0x2005f99c",
+      "pool_base": true
+    },
+    {
+      "name": "wave_access",
+      "start": "0x25e190",
+      "end": "0x25e1d4"
+    },
+    {
+      "name": "wvt_tables",
+      "start": "0x266480",
+      "end": "0x266ac0"
+    },
+    {
+      "name": "noise_tables",
+      "start": "0x26a570",
+      "end": "0x26d3a0"
+    }
+  ],
+  "entries": {
+    "wvt_init": "0x1c6909",
+    "wvt_setup": "0x1c694a",
+    "wvt_trigger": "0x1c6c13",
+    "wvt_engine": "0x1c6d4a",
+    "wvt_reset": "0x1c6757"
+  },
+  "tables": [
+    {
+      "at": "0x25e1bc",
+      "words": 6
+    },
+    {
+      "at": "0x266aa4",
+      "words": 4
+    }
+  ],
+  "abs24": [
+    "0x1c0dc5",
+    "0x1c4250",
+    "0x1c425f",
+    "0x1c4279",
+    "0x1c428a",
+    "0x1c4bc1",
+    "0x1c4bca",
+    "0x1c6807",
+    "0x1c6825",
+    "0x1c6831",
+    "0x1c6842",
+    "0x1c68cb",
+    "0x1c68d8",
+    "0x1c68e5",
+    "0x1c692f",
+    "0x1c6939",
+    "0x1c69d2",
+    "0x1c6a3c",
+    "0x1c6a8b",
+    "0x1c6aa2",
+    "0x1c6b16",
+    "0x1c6b2c",
+    "0x1c6b66",
+    "0x1c6b73",
+    "0x1c6b92",
+    "0x1c6bb8",
+    "0x1c6bcc",
+    "0x1c6bde",
+    "0x1c6c05",
+    "0x1c6cc5",
+    "0x1c6ce4",
+    "0x1c6cf3",
+    "0x1c6d02",
+    "0x1c6d22",
+    "0x1c6d2f",
+    "0x1c6d89",
+    "0x1c6d98",
+    "0x1c6e88",
+    "0x1c6ee9",
+    "0x1c6f08",
+    "0x1c6f89",
+    "0x1c6fa3",
+    "0x1c6feb",
+    "0x1c7005",
+    "0x1c7023",
+    "0xb8032b",
+    "0xb80338",
+    "0xb81439",
+    "0xb81440"
+  ],
+  "abs32": [
+    "0x1c0ca3",
+    "0x1c0ce1",
+    "0x1c0cec",
+    "0x1c0cf8",
+    "0x1c0d83",
+    "0x1c0df6",
+    "0x1c0dfc",
+    "0x1c0e1f",
+    "0x1c4256",
+    "0x1c4263",
+    "0x1c427f",
+    "0x1c428e",
+    "0x1c4335",
+    "0x1c4338",
+    "0x1c4356",
+    "0x1c43a5",
+    "0x1c45c3",
+    "0x1c45c6",
+    "0x1c45d0",
+    "0x1c45d6",
+    "0x1c4ac8",
+    "0x1c4ad6",
+    "0x1c4ae9",
+    "0x1c4af5",
+    "0x1c4b06",
+    "0x1c4b16",
+    "0x1c4b2b",
+    "0x1c4b38",
+    "0x1c4b40",
+    "0x1c4b48",
+    "0x1c4b50",
+    "0x1c4bc5",
+    "0x1c4bce",
+    "0x1c680b",
+    "0x1c6829",
+    "0x1c6835",
+    "0x1c6846",
+    "0x1c68cf",
+    "0x1c68de",
+    "0x1c68e9",
+    "0x1c6916",
+    "0x1c6927",
+    "0x1c6933",
+    "0x1c693d",
+    "0x1c69d8",
+    "0x1c6a42",
+    "0x1c6a91",
+    "0x1c6aa8",
+    "0x1c6b1a",
+    "0x1c6b30",
+    "0x1c6b51",
+    "0x1c6b6a",
+    "0x1c6b77",
+    "0x1c6b96",
+    "0x1c6bbc",
+    "0x1c6bd0",
+    "0x1c6be2",
+    "0x1c6c09",
+    "0x1c6c65",
+    "0x1c6c68",
+    "0x1c6c7a",
+    "0x1c6c7d",
+    "0x1c6cc9",
+    "0x1c6ce8",
+    "0x1c6cf7",
+    "0x1c6d06",
+    "0x1c6d26",
+    "0x1c6d33",
+    "0x1c6d8d",
+    "0x1c6d9c",
+    "0x1c6dad",
+    "0x1c6e3a",
+    "0x1c6e3d",
+    "0x1c6e82",
+    "0x1c6e85",
+    "0x1c6e8c",
+    "0x1c6eed",
+    "0x1c6f0c",
+    "0x1c6f1b",
+    "0x1c6f8d",
+    "0x1c6fa7",
+    "0x1c6fef",
+    "0x1c7009",
+    "0x1c7029",
+    "0xb8032f",
+    "0xb8033c",
+    "0xb80396",
+    "0xb803b2",
+    "0xb8044d",
+    "0xb80492",
+    "0xb804f9",
+    "0xb81418",
+    "0xb8143d",
+    "0xb81444"
+  ],
+  "rel24": [
+    "0x1c0cf2",
+    "0x1c4168",
+    "0x1c422b",
+    "0x1c432c",
+    "0x1c4392",
+    "0x1c439f",
+    "0xb804c6"
+  ]
+}

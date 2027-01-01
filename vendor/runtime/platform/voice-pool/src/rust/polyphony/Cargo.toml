@@ -1,0 +1,6 @@
+[package]
+name = "dt2-polyphony"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Host prototype for the Digitakt II sequencer's voice allocation policy"

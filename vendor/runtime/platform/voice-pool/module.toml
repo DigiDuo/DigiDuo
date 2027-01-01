@@ -1,0 +1,204 @@
+[module]
+id = "core/voice-pool"
+version = "0.1.0"
+name = "Voice pool"
+category = "core"
+role = "adapter"
+type = "framework"
+author = "digikit"
+status = "experimental"
+summary = "Polyphonic audio tracks with 16 shared voices, per-track reservations and chord recording. All tracks default to DYN."
+requires = ["core/runtime", "core/ui"]
+conflicts = []
+ports = ["dt2-1.17"]
+
+[targets]
+"dt2-1.17" = "experimental"
+
+# The DSP plays frame slot k on its voice pair 2k, 2k+1; the block interrupt (vector 191) fills slot t from track t (docs/plans/voice-pool.md).
+# Note lists (src/notes.c, src/rec.c): a pool track's trig plays every note of its list, each with its own velocity and length; live recording adds
+# a note to the trig of its step (overdub) with its own velocity and sets its length when its own key is let go (cf.voice.hook.rec_len). Up to
+# 16 notes per trig (NOTE EDIT, src/edit.c: hold a trig in grid recording and press KEYBOARD; a full-screen core/ui view with encoder turns): the NOTn setter's resize keeps a longer list (cf.voice.hook.not_resize) and a trig reset cuts it to four
+# (cf.voice.hook.reset_notes), src/guard.c.
+# Three replace hooks in the interrupt (ports/fw/voice.toml): note_on and note_off record the block's note events, frame_end moves the finished
+# frame's track words, sound blocks and mask bits to the slots the pool gave the notes (src/pool.c). One retarget hook in the live recorder makes a
+# pool track record held notes as a chord, as on a MIDI track; a second one (the recorder's call) adds a recorded note to its step's
+# trig (src/rec.c). VOICES (vp_voices, DYN at boot) is set by `voice_pool_ctl`
+# (the info table entry `voice_pool_info`); the DIGIKIT menu sets it and keeps it in the settings key voice/slots.
+
+[[object]]
+path = "build/voice-policy.dko.json"
+sources = ["src/rust/Cargo.toml"]
+place = "cf.expansion"
+
+[[object]]
+path = "build/voice-pool.dko.json"
+sources = ["src/hooks.s", "src/pool.c", "src/analog.c", "src/ctl.c", "src/rec.c", "src/notes.c", "src/guard.c", "src/edit.c"]
+place = "cf.expansion"
+
+[object.externs]
+vp_frame_buf = "cf.voice.value.frame"
+vp_pitch = "cf.voice.value.pitch"
+vp_velocity = "cf.voice.value.velocity"
+vp_amp_left = "cf.voice.value.amp_left"
+vp_block_ticks = "cf.voice.value.block_ticks"
+vp_track_gates = "cf.voice.value.track_gates"
+vp_stock_not_midi = "cf.voice.fn.track_not_midi"
+vp_rec_lit = "cf.link.site.reply_copy_lit"
+vp_stock_rec = "cf.voice.fn.rec_note"
+vp_rec_pattern = "cf.voice.fn.rec_pattern"
+vp_rec_track = "cf.voice.fn.rec_track"
+vp_trig_on = "cf.voice.fn.trig_on"
+vp_track_len = "cf.voice.fn.track_len"
+vp_rec_remap = "cf.voice.fn.rec_remap"
+vp_rec_step_map = "cf.voice.fn.rec_step_map"
+vp_pool_write = "cf.voice.fn.pool_write"
+vp_len_set_all = "cf.voice.fn.len_set_all"
+vp_len_table = "cf.voice.data.len_table"
+vp_vec_resize = "cf.voice.fn.vec_resize"
+vp_vel_set_all = "cf.voice.fn.vel_set_all"
+vp_reset_site = "cf.voice.site.reset_notes"
+vp_pass_clear_site = "cf.voice.site.rec_pass_clear"
+vp_on_site = "cf.voice.site.note_on"
+vp_gate_site = "cf.voice.site.seq_gate"
+vp_gate_skip = "cf.voice.site.seq_gate_skip"
+vp_off_site = "cf.voice.site.note_off"
+vp_frame_site = "cf.voice.site.frame_end"
+vp_ed_ui_states = "cf.window.fn.ui_states"
+vp_ed_grid_rec = "cf.window.fn.grid_rec"
+vp_ed_held_step = "cf.window.fn.held_step"
+vp_ed_project = "cf.project.fn.singleton"
+vp_ed_active_track = "cf.project.fn.active_track"
+vp_ed_key_down = "cf.input.fn.key_down"
+vp_ed_step_action = "cf.window.fn.step_action"
+vp_ed_filter_ctor = "cf.view.fn.encoder_filter_ctor"
+vp_ed_filter = "cf.view.fn.encoder_filter"
+vp_ed_value_class = "cf.param.fn.value_class"
+
+[[object]]
+path = "build/voice-pool-dsp.dko.json"
+sources = ["src/dsp/para.s"]
+place = "dsp.l2"
+devices = ["dt2"]
+optional = ["_dv_rec"]
+
+[object.externs]
+_vp_fw_render = "dsp.voice.fn.render_entry"
+_vp_engine = "dsp.voice.value.engine"
+_vp_env_off = "dsp.voice.value.amp_env_offset"
+
+[[op]]
+op = "hook"
+hook = "dsp.voice.hook.sample_render.call"
+to = "_vp_render"
+
+[[claim]]
+resource = "dsp.voice.site.sample_render.call"
+
+[[op]]
+op = "hook"
+hook = "cf.voice.hook.note_on"
+to = "voice_pool_on_hook"
+
+[[op]]
+op = "hook"
+hook = "cf.voice.hook.note_off"
+to = "voice_pool_off_hook"
+
+[[op]]
+op = "hook"
+hook = "cf.voice.hook.frame_end"
+to = "voice_pool_frame_hook"
+
+[[op]]
+op = "hook"
+hook = "cf.voice.hook.rec_chord"
+to = "vp_track_not_midi"
+
+[[op]]
+op = "hook"
+hook = "cf.voice.hook.rec_note"
+to = "vp_rec_note"
+
+[[claim]]
+resource = "cf.voice.site.rec_note"
+
+[[op]]
+op = "hook"
+hook = "cf.voice.hook.rec_len"
+to = "vp_rec_len_shim"
+
+[[claim]]
+resource = "cf.voice.site.rec_len"
+
+[[op]]
+op = "hook"
+hook = "cf.voice.hook.not_resize"
+to = "vp_not_resize_shim"
+
+[[claim]]
+resource = "cf.voice.site.not_resize"
+
+[[op]]
+op = "hook"
+hook = "cf.voice.hook.note_add_resize"
+to = "vp_not_resize_shim"
+
+[[claim]]
+resource = "cf.voice.site.note_add_resize"
+
+[[op]]
+op = "hook"
+hook = "cf.voice.hook.trig_vel_set"
+to = "vp_trig_vel_set"
+
+[[claim]]
+resource = "cf.voice.site.trig_vel_set"
+
+[[op]]
+op = "hook"
+hook = "cf.voice.hook.trig_len_set"
+to = "vp_trig_len_set"
+
+[[claim]]
+resource = "cf.voice.site.trig_len_set"
+
+[[op]]
+op = "hook"
+hook = "cf.voice.hook.seq_gate"
+to = "voice_pool_gate_hook"
+
+[[claim]]
+resource = "cf.voice.site.seq_gate"
+
+[[op]]
+op = "hook"
+hook = "cf.voice.hook.rec_pass_clear"
+to = "voice_pool_pass_clear_hook"
+
+[[claim]]
+resource = "cf.voice.site.rec_pass_clear"
+
+[[op]]
+op = "hook"
+hook = "cf.voice.hook.reset_notes"
+to = "voice_pool_reset_hook"
+
+[[claim]]
+resource = "cf.voice.site.reset_notes"
+
+[[claim]]
+resource = "cf.voice.site.note_on"
+
+[[claim]]
+resource = "cf.voice.site.note_off"
+
+[[claim]]
+resource = "cf.voice.site.frame_end"
+
+[[claim]]
+resource = "cf.voice.site.rec_chord"
+
+[[info]]
+name = "voice_pool_info"
+symbol = "voice_pool_info"

@@ -1,0 +1,117 @@
+{
+  "machines": [
+    {
+      "devices": {
+        "dt2": {
+          "clone_of": 0,
+          "knobs": [
+            {
+              "slot": 0,
+              "stock": 202
+            },
+            {
+              "param": "harmonics",
+              "slot": 1
+            },
+            {
+              "param": "detune",
+              "slot": 2
+            },
+            null,
+            {
+              "param": "feedback",
+              "slot": 4
+            },
+            {
+              "param": "mix",
+              "slot": 5
+            },
+            {
+              "param": "a_level",
+              "slot": 6
+            },
+            {
+              "param": "b_level",
+              "slot": 7
+            }
+          ],
+          "level": 10,
+          "name": "FM TONE",
+          "own_dsp": false,
+          "page": null,
+          "position": null,
+          "short": "FMT",
+          "type": null
+        }
+      },
+      "id": "fm_tone",
+      "name": "FM TONE",
+      "short": "FMT"
+    }
+  ],
+  "module": "tkt/fm-tone",
+  "params": {
+    "dt2": [
+      {
+        "default": 16128,
+        "id": "harmonics",
+        "max": 22784,
+        "min": 9472,
+        "name": "Harmonics",
+        "short": "HARM",
+        "slot": 1,
+        "template": 204
+      },
+      {
+        "default": 0,
+        "id": "detune",
+        "max": 32512,
+        "min": 0,
+        "name": "Detune",
+        "short": "DTUN",
+        "slot": 2,
+        "template": 204
+      },
+      {
+        "default": 0,
+        "id": "feedback",
+        "max": 32512,
+        "min": 0,
+        "name": "Feedback",
+        "short": "FDBK",
+        "slot": 4,
+        "template": 204
+      },
+      {
+        "default": 0,
+        "id": "mix",
+        "max": 32512,
+        "min": 0,
+        "name": "Mix",
+        "short": "MIX",
+        "slot": 5,
+        "template": 204
+      },
+      {
+        "default": 0,
+        "id": "a_level",
+        "max": 32512,
+        "min": 0,
+        "name": "A Level",
+        "short": "LEV",
+        "slot": 6,
+        "template": 204
+      },
+      {
+        "default": 0,
+        "id": "b_level",
+        "max": 32512,
+        "min": 0,
+        "name": "B Level",
+        "short": "LEV",
+        "slot": 7,
+        "template": 204
+      }
+    ]
+  }
+}

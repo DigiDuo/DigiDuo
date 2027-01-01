@@ -1,0 +1,38 @@
+# DigiDuo 0.1
+
+DigiDuo adds four Digitone II synth machines to the Digitakt II.
+
+## What’s included
+
+- **FM Tone, FM Drum, Wavetone and Swarmer** from the Digitone II
+- **XFade** for loop crossfades and better time stretch
+- **16 voices** shared across tracks
+- **Direct Jump** and **Tune Snap**
+
+## Install via USB
+
+**Experimental firmware for Digitakt II only.** Installation can damage your device or erase data. Back up your projects and samples first.
+
+For a first install, start with stock Digitakt II OS 1.17.
+
+1. Download `index.html` from this repository and open it in desktop Chrome.
+2. Select your original **Digitakt II OS 1.17** and **Digitone II OS 1.12** files. Click **Merge**. Both files stay in your browser.
+3. Connect your Digitakt II in USB MIDI mode. Close other MIDI apps and click **Install via USB**. Allow MIDI access and press **YES** on the Digitakt II if prompted.
+
+**Installation continues after the first restart.** Preparation can take a few minutes. Keep power and USB connected until DigiDuo is ready.
+
+Select a track and press **FUNC + SRC** to choose a machine.
+
+## Restore stock firmware
+
+Choose **Restore stock OS** in the installer and select your original Digitakt II OS 1.17 file. Save the backup when prompted. Your samples, including the two DigiDuo banks, stay on the +Drive.
+
+See [BUILD.md](BUILD.md) for manual installation, troubleshooting and building from source.
+
+## Credits and licence
+
+DigiDuo is an independent project derived from [digikit](https://github.com/ElekLabs/digikit). It is not affiliated with or endorsed by Elektron.
+
+digikit by Em D - https://github.com/ElekLabs/digikit
+
+[AGPL-3.0-or-later](LICENSE) with additional terms in [NOTICE](NOTICE). Provided without warranty. No liability is accepted for loss or damage.

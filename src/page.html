@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="@@CSP@@">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="theme-color" content="#111214">
+  <title>DigiDuo · Digitakt II firmware builder@@TITLE@@</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23285b37'/%3E%3Cpath d='M3 28 12 12h6L9 28Zm10 0 9-16h6l-9 16Zm10 0 9-16h6l-9 16Z' fill='%23ffffff'/%3E%3C/svg%3E">
+  <style>@@STYLE@@</style>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="folder" viewBox="0 0 24 24"><path d="M2.5 17.5V6A1.5 1.5 0 0 1 4 4.5h5L11.5 7H19a1.5 1.5 0 0 1 1.5 1.5V11M4 20l2.6-9H22l-2.6 9H4c-1 0-1.5-1-1.5-2.5"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m7.5 12 3 3 6-6"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+    <symbol id="chip" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx=".8"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></symbol>
+  </svg>
+  <main class="wrap">
+@@PRIVATE@@
+    <header>
+      <h1><span class="sr">DigiDuo</span><svg viewBox="0 0 249 60" fill="currentColor" fill-rule="evenodd" aria-hidden="true">
+        <path id="letter-d" d="M0 1h19q24 0 24 24T19 49H0zm12 10v28h7q12 0 12-14T19 11z"/>
+        <path id="letter-i" d="M48 1h11v9H48zm0 13h11v35H48z"/>
+        <path d="M90 14h11v30q0 16-19 16-16 0-18-11h11q1 3 7 3 8 0 8-7v-4q-3 5-11 5-15 0-15-16t15-17q7 0 11 5zm-7 8q-8 0-8 8t8 8q7 0 7-8t-7-8z"/>
+        <use href="#letter-i" x="59"/>
+        <use href="#letter-d" x="125"/>
+        <path d="M173 14h11v20q0 7 6 7 7 0 7-8V14h11v35h-11v-4q-4 5-12 5-12 0-12-14z"/>
+        <path d="M231 13q18 0 18 18.5T231 50t-18-18.5T231 13zm0 9q-7 0-7 9.5t7 9.5 7-9.5-7-9.5z"/>
+      </svg></h1>
+      <a class="credit" href="https://github.com/ElekLabs/digikit" target="_blank" rel="noopener noreferrer">Built using digikit</a>
+    </header>
+    <section id="intro" aria-labelledby="features-title">
+      <h2 id="features-title">DigiDuo adds the following to the Digitakt II</h2>
+      @@FEATURES@@
+      <div id="firmware-risk">
+        <h2 id="warning-title">Experimental firmware</h2>
+        <ul>
+          <li>DigiDuo updates the main OS and audio code. It never writes to the bootloader.</li>
+          <li>Installation may damage your Digitakt II or erase data. Back up your projects and samples first.</li>
+          <li>Install and use at your own risk. DigiDuo comes without a warranty. No liability is accepted for loss or damage.</li>
+        </ul>
+      </div>
+      <button class="primary" id="accept">I accept</button>
+    </section>
+    <section id="prerequisite" aria-labelledby="os-title" hidden>
+      <h2 id="os-title" tabindex="-1">Check your Digitakt II</h2>
+      <p class="start-os">For a first install, start with <strong>stock OS 1.17</strong>.</p>
+      <button class="primary" id="os-ok">Confirm</button>
+    </section>
+    <noscript><p class="notice">Allow JavaScript in this browser to build the firmware locally.</p></noscript>
+    <p class="notice" id="unsupported" hidden>This browser can’t run the local builder. Try a current desktop version of Chrome or Firefox and open the saved page or a secure connection.</p>
+    <section aria-label="Original firmware" id="workspace" hidden tabindex="-1">
+      <span class="sr" id="count"></span>
+      <div class="slots">@@CARDS@@</div>
+      <div class="action">
+        <div class="status">
+          <div id="processing" hidden>
+            <div class="meter"><span id="step"></span><span id="percent"></span></div>
+            <progress value="0" max="100" aria-label="Estimated build progress"></progress>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="primary" id="build" disabled>Merge</button>
+          <button class="primary secondary" id="cancel" hidden>Cancel</button>
+          <button class="primary" id="usb" hidden>Install via USB</button>
+          <div class="result-links">
+            <a id="download-zip" hidden download="@@DOWNLOAD@@">Download ZIP</a>
+            <button id="reset" hidden>Start over</button>
+          </div>
+        </div>
+      </div>
+      <p class="notice" id="error" role="alert" hidden></p>
+      <div id="live" class="sr" role="status" aria-live="polite" aria-atomic="true"></div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <nav><button id="restore" hidden>Restore stock OS</button><button data-open="guide">Build guide</button><button data-open="about">About</button><a href="https://github.com/DigiDuo/DigiDuo" target="_blank" rel="noopener noreferrer">DigiDuo source</a></nav>
+  </footer>
+  <dialog id="installer" aria-labelledby="usb-title">
+    <div class="dhead"><h2 id="usb-title">Install via USB</h2>@@CLOSE@@</div>
+    <div class="dbody">
+      <p id="usb-info"></p>
+      <label id="stock-picker" hidden>Original Digitakt II OS 1.17
+        <input type="file" id="stock-file" accept=".syx,.zip">
+      </label>
+      <div class="meter"><span id="usb-status" role="status"></span><span id="usb-percent" aria-hidden="true"></span></div>
+      <progress id="usb-progress" aria-label="Transfer progress" hidden></progress>
+      <p id="usb-safety" hidden>Keep power and USB connected.</p>
+      <a id="backup" class="primary" download="DigiDuo-backup.zip" hidden>Save backup ZIP</a>
+      <button class="primary" id="usb-next"></button>
+      <button class="under link-accent" id="usb-alt" hidden></button>
+    </div>
+  </dialog>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="dhead"><h2 id="guide-title">Build guide</h2>@@CLOSE@@</div>
+    <div class="dbody">
+      <ol>
+        <li>Select the original Digitakt II OS 1.17 and Digitone II OS 1.12 files (.syx or ZIP).</li>
+        <li>Choose <strong>Merge</strong>. Both files stay in your browser.</li>
+        <li>Choose <strong>Install via USB</strong> in desktop Chrome. Allow MIDI access and press YES on the Digitakt II when prompted. Preparation can take a few minutes. Keep power and USB connected until DigiDuo is ready. If interrupted, let startup finish, merge the same originals and choose Install via USB again.</li>
+        <li>Or download the ZIP and follow Components/README.txt. To return to stock, choose <strong>Restore stock OS</strong> and provide the original Digitakt II OS 1.17.</li>
+      </ol>
+      <button class="under link-accent" data-open="checksums">Check expected file hashes</button>
+    </div>
+  </dialog>
+  <dialog id="about" aria-labelledby="about-title">
+    <div class="dhead"><h2 id="about-title">About DigiDuo</h2>@@CLOSE@@</div>
+    <div class="dbody">
+      <p>DigiDuo is an independent firmware modification derived from digikit. Earlier builds were tested on Digitakt II hardware. Version 0.1 is experimental. DigiDuo is not affiliated with Elektron or the digikit team.</p>
+      <p>Firmware stays in your browser. No analytics or uploads.</p>
+      <details id="included">
+        <summary><svg class="icon" aria-hidden="true"><use href="#chip"/></svg>What’s included<svg class="icon plus" aria-hidden="true"><use href="#plus"/></svg></summary>
+        @@FEATURES@@
+      </details>
+@@EDITOR@@
+      <h3>Credits and terms</h3>
+      <p>digikit by Em D - <a class="link-accent" href="https://github.com/ElekLabs/digikit" target="_blank" rel="noopener noreferrer">https://github.com/ElekLabs/digikit</a></p>
+      <p>digikit © 2026 Em D. Modified for DigiDuo under AGPL-3.0-or-later with additional terms in NOTICE. The licence excludes Elektron firmware.</p>
+      <p><a class="link-accent" href="./source.zip" download="digiduo-source.zip">Download source ZIP</a></p>
+      <details><summary>Licence</summary><pre>@@LICENCE@@</pre></details>
+      <details><summary>Notice</summary><pre>@@NOTICE@@</pre></details>
+    </div>
+  </dialog>
+  <dialog id="checksums" aria-labelledby="checksums-title">
+    <div class="dhead"><h2 id="checksums-title">SHA-256 checksums</h2>@@CLOSE@@</div>
+    <div class="dbody"><p>Expected values for this build. A difference in any file stops the download.</p>@@HASHES@@</div>
+  </dialog>
+  <script type="application/octet-stream" id="packed">@@PACKED@@</script>
+  <script type="text/plain" id="code">@@WORKER@@</script>
+  <script>@@USB@@</script>
+  <script>@@CLIENT@@</script>
+</body>
+</html>

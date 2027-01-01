@@ -1,0 +1,44 @@
+/* Shared by the builder and the standalone USB setup page. */
+:root {
+  color-scheme: dark;
+  --forest: #285b37;
+  --accent: #95b999;
+  --accent-light: #c5d9c7;
+  --paper: #111214;
+  --panel: #1b1c20;
+  --line: #36383c;
+  --control: #34363a;
+  --text: #f7f7f7;
+  --body-text: #c9cbd1;
+  --soft: #a7a9ae;
+  --error: #e7aaa0;
+  accent-color: var(--accent);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--paper); color: var(--text); }
+::selection { color: white; background: var(--forest); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.link-accent {
+  padding-inline: 5px;
+  border-radius: 4px;
+  background: var(--forest);
+  color: white;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.primary {
+  padding: 14px 32px; border-radius: 9px; font-weight: 650;
+  background: var(--forest); color: white; text-decoration: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.primary:not(:disabled):hover { box-shadow: inset 0 0 0 1px var(--accent); }
+.primary:disabled { background: var(--control); color: var(--body-text); box-shadow: none; }
+.secondary { background: var(--control); color: var(--text); box-shadow: none; }
+progress { width: 100%; accent-color: var(--accent); }
+dialog {
+  color: var(--text); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 14px;
+}
+dialog::backdrop { background: #000a; }
+.error-text { color: var(--error); }

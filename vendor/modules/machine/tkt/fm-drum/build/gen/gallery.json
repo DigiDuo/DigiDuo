@@ -1,0 +1,117 @@
+{
+  "machines": [
+    {
+      "devices": {
+        "dt2": {
+          "clone_of": 0,
+          "knobs": [
+            {
+              "slot": 0,
+              "stock": 202
+            },
+            {
+              "param": "operator_c_wave",
+              "slot": 1
+            },
+            {
+              "param": "operator_ab_wave",
+              "slot": 2
+            },
+            null,
+            {
+              "param": "feedback",
+              "slot": 4
+            },
+            {
+              "param": "wave_fold",
+              "slot": 5
+            },
+            {
+              "param": "mod_a",
+              "slot": 6
+            },
+            {
+              "param": "mod_b",
+              "slot": 7
+            }
+          ],
+          "level": 10,
+          "name": "FM DRUM",
+          "own_dsp": false,
+          "page": null,
+          "position": null,
+          "short": "FMD",
+          "type": null
+        }
+      },
+      "id": "fm_drum",
+      "name": "FM DRUM",
+      "short": "FMD"
+    }
+  ],
+  "module": "tkt/fm-drum",
+  "params": {
+    "dt2": [
+      {
+        "default": 0,
+        "id": "operator_c_wave",
+        "max": 32512,
+        "min": 0,
+        "name": "Operator C Wave",
+        "short": "OP.C",
+        "slot": 1,
+        "template": 204
+      },
+      {
+        "default": 0,
+        "id": "operator_ab_wave",
+        "max": 32512,
+        "min": 0,
+        "name": "Operator AB Wave",
+        "short": "OP.AB",
+        "slot": 2,
+        "template": 204
+      },
+      {
+        "default": 0,
+        "id": "feedback",
+        "max": 32512,
+        "min": 0,
+        "name": "Feedback",
+        "short": "FDBK",
+        "slot": 4,
+        "template": 204
+      },
+      {
+        "default": 0,
+        "id": "wave_fold",
+        "max": 32512,
+        "min": 0,
+        "name": "Wave Fold",
+        "short": "FOLD",
+        "slot": 5,
+        "template": 204
+      },
+      {
+        "default": 0,
+        "id": "mod_a",
+        "max": 32512,
+        "min": 0,
+        "name": "Mod A",
+        "short": "MOD",
+        "slot": 6,
+        "template": 204
+      },
+      {
+        "default": 0,
+        "id": "mod_b",
+        "max": 32512,
+        "min": 0,
+        "name": "Mod B",
+        "short": "MOD",
+        "slot": 7,
+        "template": 204
+      }
+    ]
+  }
+}

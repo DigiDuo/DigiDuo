@@ -1,0 +1,1004 @@
+# The sequencer of DT2 1.17: the per-tick interrupt (vector 121, FUN_400d7b92, finding 19 has its 1.16 chain), the pattern change and the play positions
+# (finding 161). Names follow <cpu>.<subsystem>.<kind>.<name> (docs/design/firmware-decls.md). DT2 only: the Digitone II is not read.
+# Every rule below is in the tick interrupt (h_strict 4d212ab6420be8a7db776f2f5c8073e2, unique on dt2-1.17) or in the pattern-request ring's peek (65bfbce4...).
+
+[[value]]
+name = "cf.seq.value.pattern"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "4d212ab6420be8a7db776f2f5c8073e2", offset = 0xba0, len = 4 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "The playing pattern: a pointer into the pattern table (stride 0x1db8c); +0x1db74 the length (s16), +0x1db79 the length mode (1 per track), track t at +t*0x6a5 with its length at +0x48c (s16). The anchor is the operand of `movea.l (abs).l,a0` in the change test of the tick interrupt."
+
+[[value]]
+name = "cf.seq.value.master_len"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "4d212ab6420be8a7db776f2f5c8073e2", offset = 0xb98, len = 4 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "The master length of the playing pattern (s16; below 2 the pattern length +0x1db74 counts): the global step wraps at it. Copied from the request at the change."
+
+[[value]]
+name = "cf.seq.value.step"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "4d212ab6420be8a7db776f2f5c8073e2", offset = 0xbe8, len = 4 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "The global step (u16): incremented on tick 0 of every step and wrapped at the master length; the pattern change sets it to the start step."
+
+[[value]]
+name = "cf.seq.value.track_step"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "4d212ab6420be8a7db776f2f5c8073e2", offset = 0xade, len = 4 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "The next step of each of the 16 tracks (u8), advanced on the track's own tick count and wrapped at its length; the change sets it from the track start words when the track's countdown ends."
+
+[[value]]
+name = "cf.seq.value.track_start"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "4d212ab6420be8a7db776f2f5c8073e2", offset = 0x1042, len = 4 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "The step each track starts at after a pattern change (s16 x 16): the change derives it from the start step (start * ticks per step / the track's ticks per step, with the old pattern's speeds); the reseat after the change copies it into the track steps. The 16 words at +0x20 are each track's part-step wait in ticks."
+
+[[value]]
+name = "cf.seq.value.start"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "4d212ab6420be8a7db776f2f5c8073e2", offset = 0xf0c, len = 4 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "The start step of the pattern that the change switches to (s32; the pending copy is the word at +8, set to 0 when the change is staged)."
+
+[[value]]
+name = "cf.seq.value.delay_mask"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "4d212ab6420be8a7db776f2f5c8073e2", offset = 0x1016, len = 4 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "One bit per track (u16): the track waits a part of a step after the change before it advances (its start is not on a step of its speed)."
+
+[[site]]
+name = "cf.seq.site.start_load"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "4d212ab6420be8a7db776f2f5c8073e2", offset = 0xf0a, len = 6 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "Tick 0 of the step after a staged change, after the switch to the new pattern, master length and start: `move.l start,d0` (6 bytes), then the global step and the track starts are derived from d0 (d2 = 1 and d7 the length mode are live)."
+
+[[site]]
+name = "cf.seq.site.reseat_tail"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "4d212ab6420be8a7db776f2f5c8073e2", offset = 0x1014, len = 6 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "The end of the track start loop of the change: `move.w d4,delay_mask` (6 bytes) stores the delay bits; the track steps still hold the old pattern's next steps and the track start words are written."
+
+[[hook]]
+name = "cf.seq.hook.start_load"
+site = "cf.seq.site.start_load"
+cpu = "cf"
+mode = "replace"
+tail = true
+exits = ["cf.seq.site.start_load + 6"]
+regs = { in = [], clobbers = ["d0", "d1", "d4", "a0", "a1", "ccr"] }   # exit with d0 = the start step (and the start word holding it)
+devices = ["dt2"]
+mark = "D"
+users = ["core/direct-jump"]
+doc = "Pattern change, the start step: a module may choose the step the new pattern starts at (d0 and the start word) instead of the requested one."
+
+[[hook]]
+name = "cf.seq.hook.reseat_tail"
+site = "cf.seq.site.reseat_tail"
+cpu = "cf"
+mode = "replace"
+tail = true
+exits = ["cf.seq.site.reseat_tail + 6"]
+regs = { in = ["d4"], clobbers = ["d0", "d1", "d2", "d4", "a0", "a1", "ccr"] }   # d4 the delay bits; the stock code calls a function and loads d2 and d4 again after the site
+devices = ["dt2"]
+mark = "D"
+users = ["core/direct-jump"]
+doc = "Pattern change, after the track starts are derived: a module may change the track start words and the part-step waits 0x20 after them; it redoes `move.w d4,delay_mask` or leaves the bits as they were."
+
+[[fn]]
+name = "cf.seq.fn.step_trig"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+sig = "u8 *(u32 track, u8 *pattern, u8 *kit, u32 step, u8 *out, i32 *micro, i32 *lead)"
+rule = { kind = "cf_func", hash = "114c61100e1562d564a4b7cf7e9fe662", offset = 0x0, len = 4 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "Reads the trig of one track's step for the scheduler (the tick interrupt calls it on tick 0 of the track's step, one step ahead; FUN_400d6e88 is the twin for a track with the kit flag at +0x552e): the event or 0. The direct-jump device test probes it to see which pattern and step the first trigs after a change come from."
+
+[[value]]
+name = "cf.seq.value.request_index"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "65bfbce40f4a29a51ca6574f70cdc44d", offset = 0x6, len = 4 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "The index of the pattern-request ring's entry that plays (s32; 24-byte entries at 0x43158f94: pattern, kit, master length at +0xa, flag byte at +0x14, 1 = stop after the pattern). A pick or a chain written while playing sets it to -1 (nothing of the new list applied yet); the change's ring advance makes it 0 or more. The anchor is the operand of `move.l (abs).l,d1` in the ring's peek (vtable 0x402a1bf8 slot 1)."
+
+[[value]]
+name = "cf.seq.value.staged"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "4d212ab6420be8a7db776f2f5c8073e2", offset = 0xcc2, len = 4 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "1 when a pattern change is staged (set on tick 2 of the last step); tick 0 of the next step applies it and clears it."
+
+[[value]]
+name = "cf.seq.value.request_source"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "4d212ab6420be8a7db776f2f5c8073e2", offset = 0xccc, len = 4 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "The object the requests come from (vtable pointer: 0x402a1bf8 the pattern-request ring; slot 0 advance and copy, slot 1 peek into a0); the change switches it to `request_next` when they differ (song mode)."
+
+[[value]]
+name = "cf.seq.value.request_next"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "4d212ab6420be8a7db776f2f5c8073e2", offset = 0xce8, len = 4 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "The request object the next change switches to; equal to `request_source` unless a song object waits."
+
+[[value]]
+name = "cf.seq.value.request_ring"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "4d212ab6420be8a7db776f2f5c8073e2", offset = 0xeba, len = 4 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "The pattern-request ring as a request object: the value `request_source` holds while picks and chains are the source (its method table: slot 0 advance, slot 1 peek). Another value is a song object. The anchor is the immediate the change compares `request_source` with (`move.l #imm,d2`)."
+
+[[fn]]
+name = "cf.seq.fn.program_change"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+sig = "void (u8 *pattern)"
+rule = { kind = "cf_func", hash = "9eb4202ebcef278102967d29864cedf6", offset = 0x0, len = 4 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "Sends the MIDI program change of a pattern when program change out is on and the number differs from the last sent (the stock change calls it when it stages a change)."
+
+[[site]]
+name = "cf.seq.site.apply_test"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "4d212ab6420be8a7db776f2f5c8073e2", offset = 0xcc0, len = 6 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "Tick 0 of a step in the tick interrupt, after the global step advanced and wrapped: `tst.l staged` (6 bytes), then `beq.w` past the change. When staged, the change peeks the ring again into 0x64(sp) and switches to that request (the latest pick). d3 (kit follow), d4 (ticks per step) and d5..d7, a2..a6 are live; d0, d1, d2, a0, a1 are written before they are read."
+
+[[hook]]
+name = "cf.seq.hook.apply_test"
+site = "cf.seq.site.apply_test"
+cpu = "cf"
+mode = "replace"
+tail = true
+exits = ["cf.seq.site.apply_test + 6"]
+regs = { in = [], clobbers = ["d0", "d1", "d2", "d4", "a0", "a1", "ccr"] }   # exit with the flags of `tst.l staged`
+devices = ["dt2"]
+mark = "D"
+users = ["core/direct-jump"]
+doc = "Pattern change, the apply test on tick 0: a module may stage a change now (set `staged`), so that this step boundary applies it; it redoes `tst.l staged` last, for the `beq.w` that follows."
+
+[[fn]]
+name = "cf.seq.fn.request_patterns"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+sig = "void (u8 *requests, i32 n)"
+rule = { kind = "cf_func", hash = "69db80408de425ac813e5c0fbd50467e", offset = 0x0, len = 4 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "Queues a pattern pick or a chain: copies n 24-byte requests into the ring (at most 2048), count n, index -1; stopped, it applies the first at once. Called by the pattern pages and the chain code (9 callers). The direct-jump stress test probes it to time each pick."
+
+[[fn]]
+name = "cf.seq.fn.tick"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+sig = "void ()"
+rule = { kind = "cf_func", hash = "4d212ab6420be8a7db776f2f5c8073e2", offset = 0x0, len = 4 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "The sequencer's tick interrupt handler (vector 121, level 2; `rte` at +0x1248): the trig reads, the track and global step clocks and the pattern change. The direct-jump stress test probes its entry and its `rte` to measure its length per tick."
+
+[[value]]
+name = "cf.seq.value.clock"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "4d212ab6420be8a7db776f2f5c8073e2", offset = 0x2a, len = 4 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "The sequencer's time base (u32): +900000 on every tick (the tick interrupt's first block); the trig events are scheduled in its units. The direct-jump stress test reads it at each trig read to check the step spacing in sequencer time."
+
+
+[[data]]
+name = "cf.seq.data.tempo_operand"
+cpu = "cf"
+devices = ["dt2"]   # DN2 1.12: the same writer at 0x4013735c stores 0x402a132c; not declared until its cfdb is built
+rule = { kind = "cf_func", hash = "07abaf11c24bece78198b4663b6ca534", offset = 0x22, len = 4 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "Address operand of `move.l tempo.l,d0` in the clock's tempo writer (source, tempo, notify; DT2 0x40138f74, +0x20): it points to the clock's effective tempo word, BPM x 120 (14400 = 120 BPM), the value the sequencer runs at (project or pattern tempo, a temporary change, an external clock), clamped 0xe10 .. 0x8ca0. DT2 0x402b67fc (docs/plans/machine-param-step-and-tempo.md section 2.1). `dk_machine_tempo` reads it."
+
+# ---- p-locks of extended parameter rows (machines service, docs/findings/179-dt2-extended-row-plocks.md; design 174 §3.4). The lock API of `PatternParamLocks`
+# (object, track, step, index[, value]), the trig's lock collector, applier, restore and mask clear, and the lanes' storage converter and loader. Each hook sits on
+# the function's entry (its prologue is a plain copy: the tail); the hook takes an extended index (0x47..0x79) and calls the stock function for the rest, or runs
+# it first and adds the extended lanes. D0, D1, A0, A1 and the condition codes are free at an entry (compiled code, stack arguments).
+[[site]]
+name = "cf.seq.site.lock_get"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "5b4aa5d7fc482a7b8637f3f6e0ecd500", offset = 0x0, len = 8 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "Entry of the lock getter (DT2 0x400405ce, `int f(locks, track, step, index)`: the value or -1; bounds track < 0x10, step < 0x80, index < 0x47, then the lookup at lane block + 0x50a0): `lea (-0x10,SP),SP; movem.l`."
+
+[[site]]
+name = "cf.seq.site.lock_has"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "66844c8a3cad5ecd8281c654951fc360", offset = 0x0, len = 8 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "Entry of \"has a lock\" (DT2 0x40040424, `bool f(locks, track, step, index)`; it clamps the index to 0x46, so an extended index would read index 0x46): `lea (-0xc,SP),SP; movem.l`."
+
+[[site]]
+name = "cf.seq.site.lock_set"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "18128710821000ab04a9b7367b122dc4", offset = 0x0, len = 8 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "Entry of the lock setter (DT2 0x40040702, Ghidra `PatternParamLocksParamChangedInfo::ctor_dtor`, `bool f(locks, track, step, index, value)`: refuses index > 0x46; else the lookup's lane or the first free lane (byte 0 = 0xff) of 80, the value, the object's notice (vtable +0x10) with a change (index, track), the step's recount `0x40040650`): `link.w A6,-0x2c; movem.l`."
+
+[[site]]
+name = "cf.seq.site.lock_clear"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "14495631e782743c1b60e48e94a22aea", offset = 0x0, len = 8 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "Entry of the lock clear (DT2 0x40040822, `bool f(locks, track, step, index)`; it clamps the index to 0x46; frees a lane left without locks, notifies the object with no change info, recounts): `lea (-0x20,SP),SP; movem.l`."
+
+[[site]]
+name = "cf.seq.site.lock_collect"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "1f8d0c2be3f169d822e3f4561068e2e2", offset = 0x0, len = 6 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "Entry of the trig's lock collector (DT2 0x400d6916, `void f(track, event, lane block, _, step)`: indexes 0 .. 0x46 through the lookup, entries (s16 index, s16 value) of 8 bytes at event + 0x14, the count at event + 8; callers the step reader 0x400d6982 and the live trig 0x401200f2; the event pool holds 0x8e entries, finding 174 §1.3): `lea (-0x18,SP),SP; moveq #0x47,D0`."
+
+[[site]]
+name = "cf.seq.site.lock_apply"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "a7c9fd9ed7112d19fd33ad87f7d7dae4", offset = 0x0, len = 8 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "Entry of the trig's lock applier (DT2 0x400d9368, `void f(track, event, mirror)`, called twice from vector 191: no index bound; sets the bit in the 96-bit locked mask 0x47db461c + 12 t, writes the mirror and the glide state): `lea (-0x2c,SP),SP; movem.l`."
+
+[[site]]
+name = "cf.seq.site.lock_restore"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "d11921096f90e39eb20f1299caf8a78e", offset = 0x0, len = 8 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "Entry of the restore of a new trig (DT2 0x400d9210, `void f(track, mirror, sound)`: the locked indexes back from the active sound, the mask cleared; vector 191 calls it when the active sound did not change): `lea (-0x24,SP),SP; move.l (0x28,SP),D1`."
+
+[[site]]
+name = "cf.seq.site.lock_unmask"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "14d5f33076e89d67f03da9315e146722", offset = 0x0, len = 6 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "Entry of the locked-mask clear (DT2 0x400d9328, `void f(track)`; vector 191 calls it after it loaded a new active sound): `move.l (4,SP),D0; move.l D0,D1`."
+
+[[site]]
+name = "cf.seq.site.lanes_save"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "58b9814e8ed874884a83b71a7bb202c5", offset = 0x0, len = 8 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "Entry of the lanes' storage converter (DT2 0x400dc804, `bool f(saved, lane block)`: all 80 lanes, byte 0 through the save table 0x40213a50 (4-byte entries, 69 of them; the FX track's 0x40213880), the values copied; `PatternParamLocks::vfunc_17` calls it on a change without info, and the single-lane converter 0x400dc94e on a bad lane): `lea (-0x1c,SP),SP; movem.l`."
+
+[[site]]
+name = "cf.seq.site.lanes_load"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "63aeba7a5cc117305d3f7d1f2c487f40", offset = 0x0, len = 8 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "Entry of the lanes' loader (DT2 0x400dc60a, `bool f(lane block, saved)`: resets the lookup, counts and lanes, then takes each saved lane with id < 0x4d and track < 0x10 through the id map 0x400dae88, rebuilding the lookup and the step counts; its caller is 0x400dc702): `lea (-0x20,SP),SP; movem.l`."
+
+[[fn]]
+name = "cf.seq.fn.live_lock_record"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+sig = "void (u8 *project, u32 track, u32 code, i32 value)"
+rule = { kind = "cf_func", hash = "5806902e281e1ac3a5165bfc997a22b1", offset = 0x0, len = 4 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "The live lock record of a parameter change (DT2 0x40042af0, called by the sound setters vfunc_31 and vfunc_13 with their record flag; project from cf.project.fn.singleton): while live recording plays it maps the code to its index and sets the lock of the playing step through 0x40054ad4, the lock setter."
+
+[[value]]
+name = "cf.seq.value.track_state"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "8c5c0f41e35ec48eab910a93e39f1efd", offset = 0x12, len = 4 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "The sequencer's per-track state (DT2 0x80003340): the mirror of the playing values at +0x22 + 0x8e t (s16 by index), the active sound pointer of track t at +4 (0x4f3 + t) (0: the kit's sound; a sound lock's pool sound). The operand of `lea (abs).l,A0` in the mirror write FUN_4002d7a4 (value, track, index), which also sets the active sound pointer back to 0 when it is not the kit's sound."
+
+[[value]]
+name = "cf.seq.value.kit"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "8c5c0f41e35ec48eab910a93e39f1efd", offset = 0x4c, len = 4 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "The pointer to the live kit object (DT2 0x80004704, `devices/digitakt-ii.toml` `[fx] kit_ptr`): the kit sound of track t at kit + 0x34 + 0x450 t. The operand of `add.l (abs).l,D0` in the mirror write FUN_4002d7a4."
+
+[[hook]]
+name = "cf.seq.hook.lock_get"
+site = "cf.seq.site.lock_get"
+cpu = "cf"
+mode = "replace"
+tail = true
+regs = { in = [], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/services/machines"]
+doc = "Extended rows' p-locks (finding 179): index 0x47..0x79: the lane of (track, index) by a scan of the 80 lanes (byte 0 the index, byte 1 0x20 | track), the value or -1; any other index: the stock code (tail)."
+
+[[hook]]
+name = "cf.seq.hook.lock_has"
+site = "cf.seq.site.lock_has"
+cpu = "cf"
+mode = "replace"
+tail = true
+regs = { in = [], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/services/machines"]
+doc = "Extended rows' p-locks (finding 179): index 0x47..0x79: whether that lane has a value at the step; any other index: the stock code (tail)."
+
+[[hook]]
+name = "cf.seq.hook.lock_set"
+site = "cf.seq.site.lock_set"
+cpu = "cf"
+mode = "replace"
+tail = true
+regs = { in = [], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/services/machines"]
+doc = "Extended rows' p-locks (finding 179): index 0x47..0x79: the lane of (track, index) or the first free one, the value, the step's count, then the object's notice with no change info (the storage copy converts every lane); 0 when all lanes are taken. Any other index: the stock code (tail)."
+
+[[hook]]
+name = "cf.seq.hook.lock_clear"
+site = "cf.seq.site.lock_clear"
+cpu = "cf"
+mode = "replace"
+tail = true
+regs = { in = [], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/services/machines"]
+doc = "Extended rows' p-locks (finding 179): index 0x47..0x79: the value cleared, the lane freed when it holds no lock, the count and the stock notice; any other index: the stock code (tail)."
+
+[[hook]]
+name = "cf.seq.hook.lock_collect"
+site = "cf.seq.site.lock_collect"
+cpu = "cf"
+mode = "replace"
+tail = true
+regs = { in = [], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/services/machines"]
+doc = "Extended rows' p-locks (finding 179): calls the stock collector (stock), then appends the extended locks of the track at the step and returns."
+
+[[hook]]
+name = "cf.seq.hook.lock_apply"
+site = "cf.seq.site.lock_apply"
+cpu = "cf"
+mode = "replace"
+tail = true
+regs = { in = [], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/services/machines"]
+doc = "Extended rows' p-locks (finding 179): puts the extended entries of the event in effect for the track, gives the stock applier only the stock entries (moved to the front, the count lowered), then puts the count back."
+
+[[hook]]
+name = "cf.seq.hook.lock_restore"
+site = "cf.seq.site.lock_restore"
+cpu = "cf"
+mode = "replace"
+tail = true
+regs = { in = [], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/services/machines"]
+doc = "Extended rows' p-locks (finding 179): calls the stock restore (stock), then the track's extended rows take the sound's values again."
+
+[[hook]]
+name = "cf.seq.hook.lock_unmask"
+site = "cf.seq.site.lock_unmask"
+cpu = "cf"
+mode = "replace"
+tail = true
+regs = { in = [], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/services/machines"]
+doc = "Extended rows' p-locks (finding 179): calls the stock mask clear (stock), then the track's extended rows take the sound's values again."
+
+[[hook]]
+name = "cf.seq.hook.lanes_save"
+site = "cf.seq.site.lanes_save"
+cpu = "cf"
+mode = "replace"
+tail = true
+regs = { in = [], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/services/machines"]
+doc = "Extended rows' p-locks (finding 179): calls the stock converter (stock), then writes the storage id (0x4d .. 0x7f) of each extended lane into the saved lanes."
+
+[[hook]]
+name = "cf.seq.hook.lanes_load"
+site = "cf.seq.site.lanes_load"
+cpu = "cf"
+mode = "replace"
+tail = true
+regs = { in = [], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/services/machines"]
+doc = "Extended rows' p-locks (finding 179): calls the stock loader (stock), then loads the saved lanes with an extended id at their own lane numbers, with their step counts."
+
+# ---- copy, paste, shift and clear twins of the extended rows' p-locks (finding 179 §2.1). The stock functions walk the lanes whose byte 1 is the track; an
+# extended lane has byte 1 = 0x20 | track, so they never touch it, and each hook does the same to the extended lanes after the stock code.
+
+[[site]]
+name = "cf.seq.site.lock_clear_step"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "d24e72122e179f509c954cde23e0e1f0", offset = 0x0, len = 8 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "Entry of the clear step of a track's locks (DT2 0x40040962, `void f(locks, track, step)`: clamps track to 0..15 and step to 0..127, clears the step's lock in every lane of the track (byte 1 = track) and frees a lane left empty (writing the lookup at `byte 0 + 0x47 track`), notifies with no info and recounts; called through 0x40054b5c by the trig removal and every paste before it writes a step): `lea (-0x28,SP),SP; movem.l`."
+
+[[hook]]
+name = "cf.seq.hook.lock_clear_step"
+site = "cf.seq.site.lock_clear_step"
+cpu = "cf"
+mode = "replace"
+tail = true
+regs = { in = [], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/services/machines"]
+doc = "Extended rows' p-locks (finding 179): calls the stock clear (stock), then clears the extended locks of the track at the clamped step (they are tagged lanes the stock walk skips) and notifies the object when one was cleared."
+
+[[site]]
+name = "cf.seq.site.lock_clear_track"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "ca09047943b2e4855f2d3bd63de8d368", offset = 0x0, len = 8 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "Entry of the clear track of a track's locks (DT2 0x400e5af8, `void f(track, track data, lane block, _)`: resets the track's trigs and conditions and, with a block, frees the lanes whose byte 1 is the track, the track's lookup row and counts; callers 0x4005811e, 0x400dc77c, 0x400e5df6): `lea (-0x2c,SP),SP; movem.l`."
+
+[[hook]]
+name = "cf.seq.hook.lock_clear_track"
+site = "cf.seq.site.lock_clear_track"
+cpu = "cf"
+mode = "replace"
+tail = true
+regs = { in = [], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/services/machines"]
+doc = "Extended rows' p-locks (finding 179): calls the stock track clear (stock), then frees the extended lanes of the track in the block (argument 3) when there is one."
+
+[[site]]
+name = "cf.seq.site.lock_copy_track"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "c2bc01c6f0cd2b4b51a5e5e67aac89e0", offset = 0x0, len = 6 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "Entry of the copy track of a track's locks (DT2 0x40040d68, `void f(pair, src track, dst track)`: pair +0 the source lane block, +4 a pointer to the destination block; every lane of the source track to the destination track, the counts added; called from 0x4004560e): `lea (-0x1c,SP),SP; clr.l D1`."
+
+[[hook]]
+name = "cf.seq.hook.lock_copy_track"
+site = "cf.seq.site.lock_copy_track"
+cpu = "cf"
+mode = "replace"
+tail = true
+regs = { in = [], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/services/machines"]
+doc = "Extended rows' p-locks (finding 179): calls the stock track copy (stock), then copies the extended lanes of the source track to the destination track of the other block."
+
+[[site]]
+name = "cf.seq.site.lock_copy_page"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "5d9edb75338f4903a38d2a1a25bc6ce8", offset = 0x0, len = 8 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "Entry of the copy page of a track's locks (DT2 0x400559a6, `void f(track object, from page, to page)`: object +0x2c the lock object, +0x3c the track; trigs and conditions of 16 steps, each target step cleared (0x40054b5c) and the lanes of the track copied, then the notices; ends in a jump to the object's vtable +0x10; called from 0x4007fb88): `lea (-0x2c,SP),SP; movem.l`."
+
+[[hook]]
+name = "cf.seq.hook.lock_copy_page"
+site = "cf.seq.site.lock_copy_page"
+cpu = "cf"
+mode = "replace"
+tail = true
+regs = { in = [], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/services/machines"]
+doc = "Extended rows' p-locks (finding 179): calls the stock page copy (stock), then copies the track's extended locks of the page and notifies the lock object when one changed."
+
+[[site]]
+name = "cf.seq.site.lock_rotate"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "b4b649b61f3bb415d162a858d07b102a", offset = 0x0, len = 8 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "Entry of the rotate of a track's locks (DT2 0x40055bd6, `bool f(track object, dir, len)`: len < 0 takes the track length 0x40054a6c; shifts the steps 0..len by one through neighbour swaps (dir < 0 earlier, else later), the lanes of the track with them; called from 0x40071c96): `lea (-0x40,SP),SP; movem.l`."
+
+[[hook]]
+name = "cf.seq.hook.lock_rotate"
+site = "cf.seq.site.lock_rotate"
+cpu = "cf"
+mode = "replace"
+tail = true
+regs = { in = [], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/services/machines"]
+doc = "Extended rows' p-locks (finding 179): calls the stock shift (stock); when it shifted, the track's extended locks follow the same swaps and the lock object is notified when one moved."
+
+[[site]]
+name = "cf.seq.site.lock_paste_page_a"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "b4a4944166af70ecb50f6f74fb317096", offset = 0x192, len = 6 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "After the lane loop of the page paste (DT2 0x40057004, `bool f(track object, clip type)`) (DT2 0x40057196): `movea.l (0x30,A2),A0; suba.l A3,A3` (6 bytes); a2 the track object (+0x3c the track), (-0x10,A6) the clipboard buffer (lanes at +0x6a9, track at +0x177bc), a3 the lane block, d3 the first target step (current page x 16), d4 the first source step (copied page x 16); d0, d1, a0, a1 are dead here."
+
+[[hook]]
+name = "cf.seq.hook.lock_paste_page_a"
+site = "cf.seq.site.lock_paste_page_a"
+cpu = "cf"
+mode = "replace"
+exits = ["cf.seq.site.lock_paste_page_a + 6"]
+regs = { in = ["a2", "a3", "a6", "d3", "d4"], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/services/machines"]
+doc = "Extended rows' p-locks (finding 179): pastes the clipboard track's extended locks onto the track (16 steps of the page), then runs the two replaced instructions and goes on (exit 1)."
+
+[[site]]
+name = "cf.seq.site.lock_paste_page_b"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "26e9cb17195f32e0db3ad1c8a8ea6b63", offset = 0x20a, len = 6 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "After the lane loop of the page paste with an undo copy (DT2 0x40057b90) (DT2 0x40057d9a): `movea.l (0x30,A2),A0; suba.l A3,A3` (6 bytes); a2 the track object (+0x3c the track), (-0x10,A6) the clipboard buffer (lanes at +0x6a9, track at +0x177bc), a3 the lane block, d3 the first target step (current page x 16), d4 the first source step (copied page x 16); d0, d1, a0, a1 are dead here."
+
+[[hook]]
+name = "cf.seq.hook.lock_paste_page_b"
+site = "cf.seq.site.lock_paste_page_b"
+cpu = "cf"
+mode = "replace"
+exits = ["cf.seq.site.lock_paste_page_b + 6"]
+regs = { in = ["a2", "a3", "a6", "d3", "d4"], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/services/machines"]
+doc = "Extended rows' p-locks (finding 179): pastes the clipboard track's extended locks onto the track (16 steps of the page), then runs the two replaced instructions and goes on (exit 1)."
+
+[[site]]
+name = "cf.seq.site.lock_paste_track_a"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "dd3c781f6433a25f14f5661e130e708b", offset = 0xfc, len = 6 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "After the lane loop of the track paste (DT2 0x400573a0, `bool f(track object, clip type)`) (DT2 0x4005749c): `movea.l (0x30,A2),A0; clr.l D2` (6 bytes); a2 the track object (+0x3c the track), (-0x10,A6) the clipboard buffer (lanes at +0x6a9, track at +0x177bc), d2 the lane block; d0, d1, a0, a1 are dead here."
+
+[[hook]]
+name = "cf.seq.hook.lock_paste_track_a"
+site = "cf.seq.site.lock_paste_track_a"
+cpu = "cf"
+mode = "replace"
+exits = ["cf.seq.site.lock_paste_track_a + 6"]
+regs = { in = ["a2", "a6", "d2"], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/services/machines"]
+doc = "Extended rows' p-locks (finding 179): pastes the clipboard track's extended locks onto the track (all 128 steps), then runs the two replaced instructions and goes on (exit 1)."
+
+[[site]]
+name = "cf.seq.site.lock_paste_track_b"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "26fe959e40a9196f319871c889a7a032", offset = 0x14a, len = 6 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "After the lane loop of the track paste with an undo copy (DT2 0x400582a4) (DT2 0x400583ee): `movea.l (0x30,A2),A0; clr.l D2` (6 bytes); a2 the track object (+0x3c the track), (-0x10,A6) the clipboard buffer (lanes at +0x6a9, track at +0x177bc), d2 the lane block; d0, d1, a0, a1 are dead here."
+
+[[hook]]
+name = "cf.seq.hook.lock_paste_track_b"
+site = "cf.seq.site.lock_paste_track_b"
+cpu = "cf"
+mode = "replace"
+exits = ["cf.seq.site.lock_paste_track_b + 6"]
+regs = { in = ["a2", "a6", "d2"], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/services/machines"]
+doc = "Extended rows' p-locks (finding 179): pastes the clipboard track's extended locks onto the track (all 128 steps), then runs the two replaced instructions and goes on (exit 1)."
+
+[[site]]
+name = "cf.seq.site.lock_recount"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "9e762b523a321bb5e6e98b846414f1ad", offset = 0x0, len = 8 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "Entry of the recount of a step's locks (DT2 0x40040650, `void f(locks, track, step)`: track clamped to 0..15; counts the lanes whose byte 1 is the track with a value at the step into lane block + 0x5510 + 0x80 track + step; callers the lock setter, the lock clear, the step clear and 0x40040ac4). The sequencer collects a step's locks only when that count is not 0 (0x400d6cdc)."
+
+[[hook]]
+name = "cf.seq.hook.lock_recount"
+site = "cf.seq.site.lock_recount"
+cpu = "cf"
+mode = "replace"
+tail = true
+regs = { in = [], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/services/machines"]
+doc = "Extended rows' p-locks (finding 179): calls the stock recount (stock), then counts the step again with the extended lanes of the track, so the sequencer still collects a step whose only locks are extended."
+
+[[fn]]
+name = "cf.seq.fn.track_length"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+sig = "i32 (u8 *track_object)"
+rule = { kind = "cf_func", hash = "cf359132014117bfee6f2cf0e5fb8ff5", offset = 0x0, len = 4 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "The step count of a track object's pattern track (DT2 0x40054a6c: 16 without a pattern, else the scale length of the track or the pattern, short at +0x48c); the shift 0x40055bd6 takes it for len < 0."
+
+[[fn]]
+name = "cf.seq.fn.glide_set"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+sig = "void (i32 track, u16 value, i32 index)"
+rule = { kind = "cf_func", hash = "fb2f9d89b533944e876731a9540081f1", offset = 0x0, len = 4 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "Sets the per-block smoother's accumulator of mirror index `index` of `track` to `value << 16` (DT2 0x400d91e2; the smoother 0x400d9406 then holds the value with no glide), as the restore 0x400d9210 does for the words it gives back; vector 191 calls it for a retrigger's word 31. The machines service jumps an FM machine's stock words with it at a trig (finding 187)."
+
+[[site]]
+name = "cf.seq.site.mod_sources_call"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "e17112316e2cef97a3ebdd4ec57cc849", offset = 0xc00, len = 6 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "The call of the mod sources in vector 191 (DT2 0x4002e90c, `jsr 0x400d9508`, the block 0x80005b50 pushed): velocity, the four mod sources and key tracking applied to the block by the four (depth, destination) entries of each in the per-block copy of the mod config (block + 0x998 + 0x9a t, copied by 0x400d9406 every block); the helper 0x400d94b8 has no destination bound (finding 174 §1.4, 182)."
+
+[[site]]
+name = "cf.seq.site.lfo_call"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "e17112316e2cef97a3ebdd4ec57cc849", offset = 0xc10, len = 6 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "The call of the LFO pass in vector 191 (DT2 0x4002e91c, `jsr 0x4013961e`; pushed: the block 0x80005b50 at (SP), the clock's tempo word BPM x 120 at (4,SP), d6 at (8,SP)): after it the block holds every stock index of the block with glide, mod sources and LFOs applied, and the frame copy that the next block's frame sender (0x4002dd74) sends follows (finding 184)."
+
+[[hook]]
+name = "cf.seq.hook.lfo_call_ext"
+site = "cf.seq.site.lfo_call"
+cpu = "cf"
+mode = "replace"
+regs = { in = [], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/services/machines"]
+doc = "The DSP blocks of the extended rows (finding 184): calls the LFO pass (cf.lfo.fn.pass, the same arguments), then the machines service fills core/dsp-link's input table with the DSP block of every track whose machine has a DSP map; the end of the site. d0, d1, a0 and a1 are written before they are read after the site."
+
+[[hook]]
+name = "cf.seq.hook.mod_sources_ext"
+site = "cf.seq.site.mod_sources_call"
+cpu = "cf"
+mode = "replace"
+tail = true
+regs = { in = [], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/services/machines"]
+doc = "Extended rows as mod destinations (finding 182): before the call, every entry with a destination past 0x46 leaves this block's copy of the mod config (an extended row's offset is kept by the machines service); then the call (tail)."
+
+[[value]]
+name = "cf.seq.value.mod_velocity"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "475caaa2db8856c4e2351dd41738ab6f", offset = 0x20, len = 4 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "The velocity source of the mod sources, one s16 per track (DT2 0x800047dc): the operand of `lea (abs).l,A2` in 0x400d9508 (finding 182)."
+
+[[value]]
+name = "cf.seq.value.mod_key"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "475caaa2db8856c4e2351dd41738ab6f", offset = 0x2a, len = 4 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "The key-tracking source, one s32 per track (DT2 0x8000483c; the source is `(v >> 8) - 0x3c00`): the operand of `lea (abs).l,A3` in 0x400d9508 (finding 182)."
+
+[[value]]
+name = "cf.seq.value.mod_sources"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "475caaa2db8856c4e2351dd41738ab6f", offset = 0xcc, len = 4 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "The four mod sources, one s16 per track each, at +0x60, +0x40, +0x20 and +0 for the entries at config +0x10, +0x20, +0x30, +0x40 (DT2 0x8000f060): the operand of `lea (abs).l,A3` in 0x400d9508 (finding 182)."
+
+[[site]]
+name = "cf.seq.site.trig_copy.bound"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "17123a104b7add8c4d91fc92547d913e", offset = 0x224, len = 6 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "The index bound of the trig copy's lock loop (DT2 0x4005889a, TrigsCopy: per copied step, for index 0..0x46 the track object's lock has/get 0x40053c4e/0x40053c7a, which reach the lock API 0x40040424/0x400405ce, into a (value, index) vector that the paste 0x4005a1e0 stores with 0x40054ad4, the lock setter; finding 182): `moveq #0x47,D0; cmp.l D6,D0; bne.b loop` (6 bytes), d6 the next index; site + 6 is the step's other fields."
+
+[[site]]
+name = "cf.seq.site.trig_copy.loop"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "17123a104b7add8c4d91fc92547d913e", offset = 0x1f0, len = 2 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "The head of the trig copy's lock loop, the target of its bound's `bne.b`."
+
+[[hook]]
+name = "cf.seq.hook.trig_copy_ext"
+site = "cf.seq.site.trig_copy.bound"
+cpu = "cf"
+mode = "replace"
+exits = ["cf.seq.site.trig_copy.loop", "cf.seq.site.trig_copy.bound + 6"]
+regs = { in = ["d6"], clobbers = ["d0", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/services/machines"]
+doc = "Extended rows' p-locks (finding 182): the trig copy's loop goes on over the extended indexes 0x47..0x79 (the lock API hooks answer them), so a copied trig takes its extended locks and the paste stores them through the lock setter (exit 1); after 0x79 behind the loop with d0 = 0x47 (exit 2)."
+
+[[site]]
+name = "cf.seq.site.note_move.bound"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "1b85cacd78458307125bb1acda95b8ed", offset = 0x1e0, len = 6 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "The index bound of the lock loop of the step move of ParametersSeqNoteView::vfunc_17 (DT2 0x4005a470: per moved step, index 0..0x46 through the track object's lock has/get into a vector, the step cleared, the locks stored at the new step; finding 182): `moveq #0x47,D0; cmp.l D7,D0; bne.b loop` (6 bytes), d7 the next index."
+
+[[site]]
+name = "cf.seq.site.note_move.loop"
+cpu = "cf"
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "1b85cacd78458307125bb1acda95b8ed", offset = 0x1ae, len = 2 }
+mark = "D"
+users = ["core/services/machines"]
+doc = "The head of the step move's lock loop, the target of its bound's `bne.b`."
+
+[[hook]]
+name = "cf.seq.hook.note_move_ext"
+site = "cf.seq.site.note_move.bound"
+cpu = "cf"
+mode = "replace"
+exits = ["cf.seq.site.note_move.loop", "cf.seq.site.note_move.bound + 6"]
+regs = { in = ["d7"], clobbers = ["d0", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/services/machines"]
+doc = "Extended rows' p-locks (finding 182): the step move's loop goes on over the extended indexes 0x47..0x79, so a moved step keeps its extended locks (exit 1); after 0x79 behind the loop with d0 = 0x47 (exit 2)."
+
+[[value]]
+name = "cf.seq.value.prior_step"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "4d212ab6420be8a7db776f2f5c8073e2", offset = 0xc7c, len = 4 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "Global step just before the advance, the step whose prepared trigs are due now."
+
+[[value]]
+name = "cf.seq.value.prior_track_step"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "4d212ab6420be8a7db776f2f5c8073e2", offset = 0x884, len = 4 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "Per-track step numbers saved before each track advances (16 bytes)."
+
+[[value]]
+name = "cf.seq.value.running_tracks"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "4d212ab6420be8a7db776f2f5c8073e2", offset = 0x588, len = 4 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "Track transport state words, 1 while running."
+
+[[value]]
+name = "cf.seq.value.scheduled_kit"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "4d212ab6420be8a7db776f2f5c8073e2", offset = 0x626, len = 4 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "Kit pointer used by the sequencer when preparing step events."
+
+[[fn]]
+name = "cf.seq.fn.step_trig_alt"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+sig = "u8 *(u32 track, u8 *pattern, u8 *kit, u32 step, u8 *out, i32 *micro, i32 *lead)"
+rule = { kind = "cf_call", hash = "4d212ab6420be8a7db776f2f5c8073e2", call = 0x688, offset = 0x0, len = 4 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "Alternate step reader for the kit track mask at +0x552e."
+
+[[fn]]
+name = "cf.seq.fn.visit_pending"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+sig = "void (u32 cutoff, u32 callback, u32 arg)"
+rule = { kind = "cf_call", hash = "4d212ab6420be8a7db776f2f5c8073e2", call = 0x6f2, offset = 0x0, len = 4 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "Visit timed events strictly after the cutoff with a callback and a context word."
+
+[[fn]]
+name = "cf.seq.fn.enqueue"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+sig = "void (u8 *event, u32 time)"
+rule = { kind = "cf_call", hash = "4d212ab6420be8a7db776f2f5c8073e2", call = 0x766, offset = 0x0, len = 4 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "Insert a prepared event at the given sequencer clock time."
+
+[[site]]
+name = "cf.seq.site.read_begin"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "4d212ab6420be8a7db776f2f5c8073e2", offset = 0x57e, len = 6 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "Before the track loop. Load the playing pattern into a5, or service a late pattern request before reading the tracks."
+
+[[hook]]
+name = "cf.seq.hook.read_begin"
+site = "cf.seq.site.read_begin"
+cpu = "cf"
+mode = "replace"
+tail = true
+exits = ["cf.seq.site.read_begin + 6", "cf.seq.site.apply_test + 6"]
+regs = { in = ["d3"], clobbers = ["d0", "d1", "d2", "d4", "a0", "a1", "a2", "a5", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/direct-jump"]
+doc = "Before the track loop. Load the playing pattern into a5, or service a late pattern request before reading the tracks."
+
+[[site]]
+name = "cf.seq.site.tick_tail"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_func", hash = "4d212ab6420be8a7db776f2f5c8073e2", offset = 0x9a0, len = 6 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "After the stock change and track reseat. Test the subtick remainder unless returning to the interrupted track loop."
+
+[[hook]]
+name = "cf.seq.hook.tick_tail"
+site = "cf.seq.site.tick_tail"
+cpu = "cf"
+mode = "replace"
+tail = true
+exits = ["cf.seq.site.tick_tail + 6", "cf.seq.site.read_begin + 6"]
+regs = { in = ["d3"], clobbers = ["d0", "d1", "d2", "d4", "a0", "a1", "a5", "ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/direct-jump"]
+doc = "After the stock change and track reseat. Test the subtick remainder unless returning to the interrupted track loop."
+
+[[value]]
+name = "cf.seq.value.subtick"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_literal", hash = "4d212ab6420be8a7db776f2f5c8073e2", offset = 0x9a2, len = 4 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "Sequencer tick remainder, zero on a full tick."
+
+[[data]]
+name = "cf.seq.data.step_ticks"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_ptr", hash = "4d212ab6420be8a7db776f2f5c8073e2", offset = 0x9c8, len = 4 }
+mark = "D"
+users = ["core/direct-jump"]
+doc = "Stock tick counts indexed by track speed, needed when entering the change path before normal prefetch."

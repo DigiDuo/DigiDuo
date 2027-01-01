@@ -1,0 +1,85 @@
+{
+  "$schema": "../../../../../node_modules/nx/schemas/project-schema.json",
+  "name": "ext-rows-proof-tests",
+  "tags": [
+    "test-only"
+  ],
+  "implicitDependencies": [
+    "core/ui",
+    "core/rows",
+    "dkrt-svc-rows",
+    "core/services/machines",
+    "dkrt-svc-machines"
+  ],
+  "metadata": {
+    "runtimeAcceptance": [
+      {
+        "files": [
+          "ext-rows.device.test.ts"
+        ],
+        "devices": [
+          "dt2"
+        ],
+        "dsp": "sharc",
+        "firmwareOnly": "the stock knob pages draw the rows' names and the formatter's text, a turn reaches the slab through the sound setter, and the stock sound, kit and project paths save and load the slab",
+        "modules": [
+          "test/ext-rows",
+          "core/services/machines"
+        ],
+        "plusdrive": true
+      },
+      {
+        "files": [
+          "ext-rows-plocks.device.test.ts"
+        ],
+        "devices": [
+          "dt2"
+        ],
+        "dsp": "sharc",
+        "firmwareOnly": "a trig-held turn makes a lock through the stock page and lock setter, the page draws it, the sequencer puts it in effect at its step and takes it back at the next trig, the stock knob press clears it, the stock track copy, paste and clear of the grid carry or free it, and the stock project save and load carry it with the module present and absent",
+        "modules": [
+          "test/ext-rows",
+          "core/services/machines"
+        ],
+        "plusdrive": true
+      },
+      {
+        "files": [
+          "ext-rows-mod.device.test.ts"
+        ],
+        "devices": [
+          "dt2"
+        ],
+        "dsp": "sharc",
+        "firmwareOnly": "the stock DEST list of an LFO shows the rows marked as destinations, the stock LFO pass of the audio interrupt moves an extended row's contribution, the stock sound saver and loader keep an extended DEST, the stock MIDI-in path sets a row by its CC and NRPN and a parameter word by its CC, and a knob page turns the stock TUNE",
+        "modules": [
+          "test/ext-rows",
+          "core/services/machines",
+          "digikit/debug"
+        ],
+        "plusdrive": true,
+        "incidental": [
+          {
+            "module": "digikit/debug",
+            "reason": "loaded for its log: the runtime's MOD_LOAD events say when the fixture is in; its own behaviour is not asserted here"
+          }
+        ]
+      },
+      {
+        "files": [
+          "ext-rows-edits.device.test.ts"
+        ],
+        "devices": [
+          "dt2"
+        ],
+        "dsp": "sharc",
+        "firmwareOnly": "the stock sequencer puts a step's extended and stock locks in effect on the first step after PLAY, the stock trig shift of grid recording and the stock pattern copy and paste carry an extended lock",
+        "modules": [
+          "test/ext-rows",
+          "core/services/machines"
+        ],
+        "plusdrive": true
+      }
+    ]
+  }
+}

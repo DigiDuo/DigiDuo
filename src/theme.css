@@ -1,0 +1,226 @@
+.symbols { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+body {
+  margin: 0;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  font: 18px/1.5 system-ui, sans-serif;
+}
+.wrap { width: min(680px, 90%); margin-inline: auto; text-align: center; }
+main.wrap { width: min(740px, 92%); margin-bottom: auto; padding: clamp(12px, 14svh - 78px, 84px) 0 12px; }
+button, a { color: inherit; font: inherit; cursor: pointer; }
+button { padding: 0; background: none; border: none; }
+button:disabled { cursor: default; }
+.icon { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.7; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.slots { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: clamp(24px, 6vw, 64px); }
+.card { position: relative; }
+.device {
+  position: relative;
+  aspect-ratio: 1.225;
+  width: 100%;
+  margin: 0 auto 24px;
+  overflow: hidden;
+  border-radius: 5px;
+  box-shadow: 0 1px 0 #ffffff35 inset, 0 4px 0 #090a0c, 0 10px 17px #0006;
+  flex: none;
+}
+.device img { display: block; width: 100%; height: 100%; }
+
+.identity { margin-bottom: 13px; font-weight: 600; }
+.identity span { white-space: nowrap; }
+.pick, .valid, .primary, .valid span, .actions {
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+}
+.pick, .valid {
+  width: 100%; min-height: 53px; font-size: 16px;
+  border: 1px dashed #74787a; border-radius: 9px; background: var(--panel);
+}
+.pick:not(:disabled)::after { content: ""; position: absolute; inset: 0; }
+.pick:not(:disabled):hover, .over .pick, .valid { border-color: var(--accent); }
+.valid { border-style: solid; color: var(--accent); }
+.remove, .close { display: grid; place-items: center; width: 40px; height: 40px; }
+.actions { margin-top: 32px; flex-direction: column; gap: 10px; }
+.primary { min-width: 184px; }
+.notice, .error-text { color: var(--error); font-size: 16px; }
+.status { margin-top: 22px; }
+.meter, .dhead { display: flex; align-items: center; justify-content: space-between; }
+#workspace, #prerequisite { max-width: 680px; margin-inline: auto; }
+#workspace { padding-bottom: 8px; }
+.status:has(> #processing[hidden]) { display: none; }
+header { margin-bottom: clamp(12px, 10svh - 50px, 52px); }
+#intro .primary, #prerequisite .primary { margin-inline: auto; min-width: 210px; }
+#prerequisite { padding-top: clamp(12px, 9svh, 100px); }
+#prerequisite .start-os { font-size: 20px; }
+#intro { --inset: clamp(16px, 3vw, 24px); max-width: 648px; margin-inline: auto; text-align: left; }
+#features-title, .credit { font-size: clamp(20px, 3vw, 24px); }
+#features-title { margin-block: 0 14px; line-height: 1.25; }
+.features { display: grid; gap: 12px; margin-block: 0 22px; text-align: left; }
+#features-title, #intro .features { margin-inline: calc(var(--inset) + 1px); }
+.features > div { display: grid; gap: 1px; }
+.features dt { font-size: 20px; color: var(--accent); }
+.features dd { margin: 0; font-size: 19px; line-height: 1.45; color: var(--text); text-wrap: pretty; }
+h1 { margin: 0 0 11px; }
+h1 svg { display: block; width: clamp(185px, 24vw, 260px); margin: auto; }
+#firmware-risk {
+  margin: 0 0 20px; text-align: left; font-size: 17px; line-height: 1.4;
+  padding: var(--inset); border: 1px solid var(--line);
+  background: var(--panel); border-radius: 12px; color: var(--body-text);
+}
+#firmware-risk h2, #os-title { font-size: clamp(22px, 4vw, 28px); margin: 0; line-height: 1.15; }
+#firmware-risk h2 { color: var(--text); font-size: 22px; font-weight: 700; }
+#firmware-risk ul { margin: 12px 0 0; padding-left: 1.25em; font: inherit; }
+#firmware-risk li + li { margin-top: 8px; }
+#prerequisite .primary { margin-top: 28px; }
+#workspace:focus, #os-title:focus { outline: none; }
+.credit {
+  display: inline-block; font-weight: 500; color: var(--body-text);
+  text-decoration: underline var(--forest); text-decoration-thickness: 2px; text-underline-offset: 4px;
+}
+.credit:hover { color: var(--text); }
+.start-os { margin: 10px auto 0; font-size: 16px; color: var(--soft); text-wrap: balance; }
+.start-os strong { color: var(--text); white-space: nowrap; }
+#keep-packages { margin-top: 14px; }
+footer.wrap { color: var(--soft); font-size: 17px; padding-bottom: 18px; }
+nav, .links { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; }
+nav { align-items: center; }
+nav button, nav a { display: inline-flex; align-items: center; min-height: 40px; text-decoration: none; }
+.disclaimer { margin: 2px auto; text-wrap: balance; font-size: 11px; }
+.under, nav :hover { text-decoration: underline; text-underline-offset: 3px; }
+dialog {
+  width: min(580px, 93%); max-height: 85svh;
+  padding: 0; overflow-wrap: anywhere;
+}
+.dhead { position: sticky; top: 0; background: inherit; padding: 12px 16px 12px 24px; }
+h2 { font-size: 19px; margin: 0; }
+.dbody { padding: 0 24px 24px; }
+.dbody p, dd, code { color: var(--body-text); }
+dd { margin: 0 0 12px; }
+dt { font-weight: 600; }
+summary { color: var(--accent); cursor: pointer; }
+summary .icon { display: none; }
+code { display: block; font-size: 12px; margin-bottom: 12px; }
+aside { margin-bottom: 18px; }
+@media (max-width: 550px) {
+
+  nav { gap: 4px 16px; }
+  .slots { grid-template-columns: 1fr; gap: 28px; }
+  .device { width: min(64%, max(152px, 43svh - 176px)); margin-bottom: 13px; }
+  .identity { margin-bottom: 8px; }
+  .card { width: min(100%, 300px); margin: auto; }
+  .pick, .valid { min-height: 46px; }
+  .actions { margin-top: 24px; }
+}
+
+.slots { position: relative; }
+.animating .card { visibility: hidden; }
+.animating canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+.assembled-device {
+  position: fixed; z-index: 1; pointer-events: none;
+  transform: translate(-50%, -50%); border-radius: 1.24% / 1.52%;
+  box-shadow: 0 10px 20px #000b;
+}
+.animating + .action { position: relative; z-index: 2; }
+.animating + .action .status {
+  position: absolute; bottom: calc(100% + 18px); left: 50%; transform: translateX(-50%);
+  width: min(100%, 320px); color: var(--soft); font-size: 13px;
+}
+.actions { position: relative; }
+.actions .primary { min-width: 218px; }
+.result-links { display: flex; gap: 24px; color: var(--soft); font-size: 17px; }
+.result-links:has(#reset[hidden]) { display: none; }
+.result-links a, .result-links button { text-decoration: underline; text-underline-offset: 4px; }
+.result-links :hover { color: var(--text); }
+#stock-input { width: 100%; max-width: 100%; margin-bottom: 16px; }
+#stock-only { margin-top: 14px; }
+#about pre { white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; font: 13px/1.55 monospace; }
+#installer { width: min(460px, 94%); }
+#installer .close:disabled { visibility: hidden; }
+#installer .dbody { line-height: 1.5; }
+#installer .primary, #installer .under { width: 100%; margin-top: 14px; }
+#backup { text-decoration: none; }
+#installer .under { text-align: center; }
+#installer #usb-info { margin: 0 0 14px; }
+#installer #usb-info:empty { display: none; }
+#usb-restart {
+  display: block;
+  color: var(--text); font-size: 19px; font-weight: 700; line-height: 1.35; text-wrap: balance;
+}
+#usb-info #usb-restart { margin-top: 12px; }
+#installer .meter { gap: 12px; color: var(--accent); }
+#usb-percent { font-variant-numeric: tabular-nums; }
+#usb-progress { display: block; margin-top: 10px; }
+#installer #usb-safety { margin: 14px 0 0; font-size: 15px; }
+#stock-file { display: block; width: 100%; margin-top: 8px; color: var(--body-text); }
+#stock-file::file-selector-button {
+  border-radius: 6px; border: 1px solid var(--line); color: var(--text);
+  background: var(--control); padding: 8px 12px; margin-right: 10px; cursor: pointer;
+}
+#stock-file:not(:disabled)::file-selector-button:hover { border-color: var(--accent); }
+
+
+/* Shorten vertical spacing first so the whole release notice stays visible. */
+@media (max-height: 1000px), (max-width: 760px) {
+  main.wrap { padding-block: clamp(8px, 10svh - 46px, 48px) 6px; }
+  header { margin-bottom: clamp(8px, 7svh - 32px, 32px); }
+  h1 { margin-bottom: 3px; }
+  h1 svg { width: clamp(158px, 29svh - 38px, 240px); }
+  #intro { --inset: clamp(12px, 4svh - 14px, 24px); }
+  #features-title, .credit, #firmware-risk h2 { font-size: 21px; }
+  #features-title { margin-bottom: 12px; }
+  #intro .features { margin-bottom: var(--inset); }
+  .features { gap: clamp(6px, 3svh - 12px, 12px); }
+  .features dt, .features dd { font-size: 18px; line-height: 1.35; }
+  #firmware-risk { margin-block: 0 var(--inset); }
+  #firmware-risk ul { margin-top: 8px; }
+  #firmware-risk li + li { margin-top: 5px; }
+  footer.wrap { padding-bottom: 4px; }
+  .actions { margin-top: 18px; }
+  .device { margin-bottom: 14px; }
+}
+@media (min-width: 551px) {
+  .device { max-width: max(160px, 85svh - 300px); }
+}
+@media (max-width: 759px), (max-height: 710px) {
+  main.wrap { padding-block: clamp(8px, 8svh - 38px, 18px) 4px; }
+  header { margin-bottom: 8px; }
+  h1 svg { width: 154px; }
+  #intro { --inset: 10px; }
+  #features-title, .credit, #firmware-risk h2 { font-size: 18px; }
+  #features-title { margin-bottom: 8px; }
+  .features { gap: 6px; }
+  .features dt, .features dd, #firmware-risk { font-size: 16px; line-height: 1.3; }
+  #firmware-risk ul { margin-top: 6px; }
+  #firmware-risk li + li { margin-top: 4px; }
+  .primary { padding-block: 10px; }
+  footer.wrap { font-size: 16px; }
+  nav button, nav a { min-height: 32px; }
+  .actions, .slots { row-gap: 10px; }
+}
+@media (max-width: 550px) and (max-height: 790px) {
+  .device { width: clamp(96px, 50svh - 234px, 160px); margin-bottom: 9px; }
+  .identity { font-size: 16px; margin-bottom: 4px; }
+  .actions { margin-top: 12px; }
+  nav { gap: 0 12px; }
+  main.wrap { padding-top: 8px; }
+}
+
+@media (max-width: 550px) and (max-height: 666px) {
+  main.wrap { width: 96%; padding-block: 5px 0; }
+  h1 svg { width: 122px; }
+  #intro { --inset: 6px; }
+  #features-title, .credit, #firmware-risk h2 { font-size: 16px; }
+  .features dt, .features dd, #firmware-risk { font-size: 14px; line-height: 1.2; }
+  .features, .actions, .slots { row-gap: 4px; }
+  .primary { padding-block: 6px; font-size: 16px; }
+  footer.wrap { width: 96%; font-size: 15px; }
+  nav button, nav a { min-height: 25px; }
+  .device { width: 86px; }
+}
+@media (min-width: 551px) and (max-height: 520px) {
+  #intro { --inset: 8px; }
+  #intro .features { row-gap: 4px; }
+  #firmware-risk { line-height: 1.24; }
+  #firmware-risk li + li { margin-top: 2px; }
+  #intro .primary { padding-block: 7px; }
+}

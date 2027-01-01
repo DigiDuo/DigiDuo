@@ -1,0 +1,102 @@
+[module]
+id = "core/direct-jump"
+version = "0.1.0"
+name = "Direct jump"
+category = "core"
+role = "adapter"
+type = "framework"
+author = "digikit"
+status = "experimental"
+summary = "Optional: with the switch on, a pattern picked while the sequencer plays starts on the next step at the same position instead of at the end of the pattern (as Direct Jump on the Analog Rytm); off by default, then the change is stock"
+requires = []
+conflicts = []
+ports = ["dt2-1.17"]
+
+[targets]
+"dt2-1.17" = "experimental"
+
+# Finding 161. The normal and late checks share the stock change path.
+# Replace the pending step, then continue prefetch at the following position.
+# The switch is one byte (`dj_on`, 0 at every boot: off); the DIGIKIT menu sets it through `direct_jump_ctl` (the info table entry `direct_jump_info`).
+# See src/jump.s.
+
+[[object]]
+path = "build/direct-jump.dko.json"
+sources = ["src/jump.s", "src/ctl.c", "src/boundary.c"]
+place = "cf.expansion"
+
+[object.externs]
+dj_ticks = "cf.seq.data.step_ticks"
+dj_read_site = "cf.seq.site.read_begin"
+dj_tail_site = "cf.seq.site.tick_tail"
+dj_subtick = "cf.seq.value.subtick"
+dj_clock = "cf.seq.value.clock"
+dj_read = "cf.seq.fn.step_trig"
+dj_prior_step = "cf.seq.value.prior_step"
+dj_prior_track_step = "cf.seq.value.prior_track_step"
+dj_running_tracks = "cf.seq.value.running_tracks"
+dj_scheduled_kit = "cf.seq.value.scheduled_kit"
+dj_step_trig_alt = "cf.seq.fn.step_trig_alt"
+dj_visit_pending = "cf.seq.fn.visit_pending"
+dj_enqueue = "cf.seq.fn.enqueue"
+dj_pattern = "cf.seq.value.pattern"
+dj_master_len = "cf.seq.value.master_len"
+dj_step = "cf.seq.value.step"
+dj_track_step = "cf.seq.value.track_step"
+dj_track_start = "cf.seq.value.track_start"
+dj_start = "cf.seq.value.start"
+dj_delay_mask = "cf.seq.value.delay_mask"
+dj_request_index = "cf.seq.value.request_index"
+dj_request_source = "cf.seq.value.request_source"
+dj_request_next = "cf.seq.value.request_next"
+dj_request_ring = "cf.seq.value.request_ring"
+dj_staged = "cf.seq.value.staged"
+dj_program_change = "cf.seq.fn.program_change"
+dj_apply_site = "cf.seq.site.apply_test"
+dj_start_site = "cf.seq.site.start_load"
+dj_reseat_site = "cf.seq.site.reseat_tail"
+
+[[op]]
+op = "hook"
+hook = "cf.seq.hook.apply_test"
+to = "direct_jump_apply_hook"
+
+[[op]]
+op = "hook"
+hook = "cf.seq.hook.start_load"
+to = "direct_jump_start_hook"
+
+[[op]]
+op = "hook"
+hook = "cf.seq.hook.reseat_tail"
+to = "direct_jump_reseat_hook"
+
+[[claim]]
+resource = "cf.seq.site.apply_test"
+
+[[claim]]
+resource = "cf.seq.site.start_load"
+
+[[claim]]
+resource = "cf.seq.site.reseat_tail"
+
+# The switch, in the image's info table: the DIGIKIT menu finds `direct_jump_info` by the hash of its name and calls its first word, direct_jump_ctl.
+[[info]]
+name = "direct_jump_info"
+symbol = "direct_jump_info"
+
+[[op]]
+op = "hook"
+hook = "cf.seq.hook.read_begin"
+to = "direct_jump_read_begin"
+
+[[claim]]
+resource = "cf.seq.site.read_begin"
+
+[[op]]
+op = "hook"
+hook = "cf.seq.hook.tick_tail"
+to = "direct_jump_tick_tail"
+
+[[claim]]
+resource = "cf.seq.site.tick_tail"

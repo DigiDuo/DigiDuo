@@ -1,0 +1,82 @@
+{
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "name": "tkt/xfade",
+  "implicitDependencies": [
+    "core/services/machines",
+    "core/services/samples",
+    "core/dsp-link",
+    "dkrt-svc-machines",
+    "dkrt-svc-samples",
+    "core/voice-pool"
+  ],
+  "metadata": {
+    "runtimeAcceptance": [
+      {
+        "files": [
+          "tests/playhead.device.test.ts",
+          "tests/samp-list.device.test.ts",
+          "tests/stock-tune.device.test.ts",
+          "tests/mono-base.device.test.ts"
+        ],
+        "firmwareOnly": "the track word passes the reply DMA and the record copy and reaches the page-2 draw while a note plays; the SAMP list's module screen takes the panel keys over the page and dk_param_set from it reaches the track's SAMP word; a turn of A on the canvas page reaches the stock setter with the TUNE code, FUNC + A takes the firmware's octave step, and the adapter folds the tune into the played pitch; the stock block of a pool entry and the plane base of its record (a mono entry plays from its first sample)",
+        "devices": [
+          "dt2"
+        ],
+        "dsp": "sharc",
+        "modules": [
+          "tkt/xfade",
+          "digikit/debug",
+          "test/stock-pool",
+          "test/track-select",
+          "core/services/machines",
+          "core/services/samples"
+        ],
+        "plusdrive": true,
+        "dksampleWasm": true,
+        "incidental": [
+          {
+            "module": "digikit/debug",
+            "reason": "loaded for its debug service (log and panel hooks the test uses); its own behaviour is not asserted here"
+          }
+        ]
+      },
+      {
+        "files": [
+          "tests/xfade-transport.device.test.ts",
+          "tests/xfade-pool.device.test.ts",
+          "tests/xfade-para-env.device.test.ts",
+          "tests/xfade-jump.device.test.ts",
+          "tests/waveform.device.test.ts",
+          "tests/speed.device.test.ts",
+          "tests/speed-knob.device.test.ts",
+          "tests/stretch.device.test.ts",
+          "tests/stretch-ends.device.test.ts",
+          "tests/xmap.device.test.ts",
+          "tests/note-start.device.test.ts",
+          "tests/xmap-play.device.test.ts"
+        ],
+        "firmwareOnly": "the device-test image: the sequencer's trig after a transport STOP and PLAY, core/voice-pool's frame and the machines dispatch's note-on detection and second note (PARA) on the DSP, and their sound; the amp envelopes of a PARA pair's two notes (the stock generator stepped by core/voice-pool's DSP, the gains in the dispatch and XFADE's second playhead); the kit that follows a pattern change (DIRECT JUMP and stock), STOP / PLAY and a tap tempo, and XFADE's notes after them; the stock slot's key names the file core/sample-pool reads the page-2 overview from; SPEED's fine encoder curve, its FUNC turn and p-lock edit through the service's class object, the clock's tempo word reaching the DSP (the loop's period in bars), and the held step's p-locks on page 2; SPEED's indicator on page 1 (the module's glyph at a bar length's place after a FUNC jump, a sweep, a tempo change, a held trig's lock and TRK + G) and FUNC's stop on 0 through TRK's class step; the time stretch on the track's voice (the adapter's pitch and words, the pool's PCM on the DSP) and the block handler's cycles with 32 stretching notes; the onset maps: the stock pool's slot keys and files reach the module's scan job, the lists reach the DSP through the link and two tracks' voices play from one, the cache files of the store serve the next boot, and the DSP's block while the pool is scanned; the stock note paths (sequencer, MIDI, track key, KEYBOARD key) and a knob's word through core/voice-pool's note start to a stretching voice, placed by the pool's logged block; a held note whose slot is scanned while it loops, and the block handler with 32 notes stretching from a mapped slot",
+        "devices": [
+          "dt2"
+        ],
+        "dsp": "sharc",
+        "modules": [
+          "tkt/xfade",
+          "digikit/debug",
+          "test/stock-pool",
+          "test/track-select",
+          "core/services/machines",
+          "core/services/samples"
+        ],
+        "plusdrive": true,
+        "dksampleWasm": true,
+        "incidental": [
+          {
+            "module": "digikit/debug",
+            "reason": "loaded for its debug service (log and panel hooks the test uses); its own behaviour is not asserted here"
+          }
+        ]
+      }
+    ]
+  }
+}

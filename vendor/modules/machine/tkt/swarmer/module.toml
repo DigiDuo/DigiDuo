@@ -1,0 +1,43 @@
+[module]
+id = "tkt/swarmer"
+version = "0.1.0"
+name = "SWARMER"
+category = "machines"
+type = "machine"
+author = "tkt"
+status = "experimental"
+summary = "The Digitone II SWARMER voice, run from the user's own DN2 image."
+dynamic = true
+ports = ["dt2-1.17"]
+requires = []
+conflicts = []
+
+[targets]
+"dt2-1.17" = "experimental"
+
+[[machine]]
+id = "swarmer"
+
+[[object]]
+path = "build/swarmer-cf.dko.json"
+sources = ["src/module.c"]
+place = "cf.expansion"
+
+[[object]]
+path = "build/swarmer-dsp.dko.json"
+sources = ["src/dsp/swarmer.s"]
+merge = ["out/dsplift/swarmer.dko.json"]
+place = "dsp.l2"
+
+[conformance]
+fixtures = ["sample-pool"]
+sample_records = "_swarmer_sample_rec"
+
+[uses.dt2]
+machine_rows = 1
+param_rows = 6
+page_rows = 0
+record_bytes = 1348
+# The generic sample fixture lacks the oscillator bank. Use the active voice's
+# measured upper bound from wavetone/tests/osc.rig.test.ts (see FM.md).
+dsp_cost_voice = 11000

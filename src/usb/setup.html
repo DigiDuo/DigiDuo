@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '@@HASH@@' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Finish DigiDuo Setup</title>
+<style>
+@@PALETTE@@
+body { margin: 0; display: grid; place-items: center; min-height: 100svh; font: 17px/1.5 system-ui,sans-serif; }
+main { width: min(470px,90vw); padding: 36px 0; }
+h1 { font-size: 42px; letter-spacing: -.045em; line-height: 1.15; margin: 10px 0; }
+small { color: var(--accent); }
+p { color: var(--body-text); }
+button { font: inherit; border: none; cursor: pointer; width: 100%; }
+button:disabled { cursor: default; }
+footer { margin-top: 32px; font-size: 14px; color: var(--soft); }
+#status { overflow-wrap: anywhere; }
+#status:not(.error-text) { color: var(--accent); }
+dialog { max-width: min(440px,90vw); padding: 22px; }
+dialog button { margin-top: 10px; }
+</style></head><body><main>
+<small>DIGIDUO &nbsp; / &nbsp; v0.1</small>
+<h1>Finish setup</h1>
+<p>Load the matching DigiDuo .syx first. “Core only” is normal on first startup.</p>
+<p>Connect your Digitakt II in USB MIDI mode. Close other MIDI apps. Use desktop Chrome and allow MIDI access.</p>
+<p>Setup installs the menu, services, sample banks and five machines. It replaces the active machine selection. Back up your work first.</p>
+<button class="primary" id="start">Finish setup</button>
+<p id="status" role="status">Keep power and USB connected. Leave this page open through restarts.</p>
+<progress hidden></progress>
+<footer>Built using digikit by Em D · Offline setup · AGPL-3.0+<br>See Components for licence and notices.</footer>
+<dialog><h2>Update existing files?</h2><p id="changes"></p>
+<a class="link-accent" id="backup" download="DigiDuo-backup.zip">Save backup ZIP</a>
+<form method="dialog"><button class="primary" value="replace" disabled>Replace backed-up files</button><button class="primary secondary" value="cancel">Cancel</button></form></dialog>
+</main>
+<script type="application/json" id="payload">@@DATA@@</script>
+<script>@@SCRIPT@@</script>
+</body></html>

@@ -1,0 +1,59 @@
+[module]
+id = "tkt/xfade"
+version = "0.1.0"
+name = "XFADE"
+category = "machines"
+type = "machine"
+author = "tkt"
+status = "experimental"
+summary = "A stereo sample player with crossfaded loops and a time stretch."
+dynamic = true
+ports = ["dt2-1.17"]
+requires = []
+conflicts = []
+
+[targets]
+"dt2-1.17" = "experimental"
+
+# A stereo sample-playback machine (machine contract 1.2, per-module sample pool). `patchkit pack tkt/xfade --device dt2 -o xfade.dkm`
+# makes the .dkm. The machine, its parameters and pages are declared by builder calls in init (src/module.c); the DSP in src/dsp/xfade.s.
+# The page-2 playhead needs the SDK's track word: src/playhead.c and src/dsp/playhead.inc; without it, drop playhead.c below and empty playhead.inc.
+[[machine]]
+id = "xfade"
+
+[[object]]
+path = "build/xfade-cf.dko.json"
+sources = ["src/module.c", "src/pages.c", "src/sample_view.c", "src/stock_view.c", "src/playhead.c", "src/speed.c", "src/speed_sweep.c", "src/knob_glyph.c", "src/map.c", "src/map_scan.c", "src/map_cache.c"]
+place = "cf.expansion"
+
+[[object]]
+path = "build/xfade-dsp.dko.json"
+sources = ["src/dsp/xfade.s"]
+place = "dsp.l2"
+
+# src/dsp/stock_sample.inc reads the frame copy and the stock DSP slot table with its pool base through the SDK's dk_stock_sample.inc
+# (`_fw_frame`, `_fw_sample_slots`, `_fw_sample_base`, which core/dyndsp exports; the last two are a device-test addition).
+
+# The frame layout of the machine adapter ([modules.frame], [adapter.machine]) as ADM_* defines: stock_sample.inc reads knob D's halfword.
+[[gen]]
+kind = "sharc-adapter"
+path = "build/gen/xfade-adapter-{dev}.inc"
+
+[conformance]
+fixtures = ["sample-pool"]
+sample_records = "_xfade_sample_rec"
+
+[uses.dt2]
+machine_rows = 1
+param_rows = 5
+page_rows = 0
+record_bytes = 844
+# The silent fixture misses the time-stretch search. The percussion and
+# chord rig checks cap a sounding voice at 10,926 instructions.
+dsp_cost_voice = 11000
+
+[uses.dn2]
+machine_rows = 8
+param_rows = 16
+page_rows = 8
+record_bytes = 0

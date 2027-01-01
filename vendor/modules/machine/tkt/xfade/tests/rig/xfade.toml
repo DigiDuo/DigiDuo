@@ -1,0 +1,2378 @@
+# tkt/xfade on the SHARC-only rig. The tables ref/*.f32 are the output of tests/xfade_model.py (rig_refs_gen.py); the PCM is
+# digikit's SHOT machine's ref/pcm-1-2.i16. Region [40, 100) of the 200-frame sample (START 6503, LEN 9753: the end word 16256), FWD.L and REV.L.
+# Without a crossfade the output equals digikit's SHOT machine's loop table bit for bit. With one, the 1 / X of the DSP is a Newton reciprocal: atol 1e-6.
+
+[[case]]
+name = "XFD 0 is the plain loop of shot"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 200
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/pcm-1-2.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 512, crossfade = 0, start = 6503, length = 9753, speed = 16384 }
+blocks = 6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/loop-hard-l.f32"
+atol = 0
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/loop-hard-r.f32"
+channel = "right"
+atol = 0
+
+[[case.check]]
+kind = "voice-active"
+block = 5
+
+# the playhead (DK_TRACK_WORD_STORE): the cursor's fraction of the 200-frame sample in Q24, + 1. At note 60 the cursor runs one frame a sample
+# from START (frame 40): frame 72 after block 0 (72 / 200 * 2^24 = 6039797.76), and after 192 frames, wrapped in [40, 100), frame 52 after
+# block 5 (4362076.16); the DSP's quotient is a Newton reciprocal (relative error about 2^-20)
+[[case.check]]
+kind = "track-word"
+block = 0
+equals = 6039799
+
+[[case.check]]
+kind = "track-word"
+block = 5
+equals = 4362077
+
+
+[[case]]
+name = "XFD 64 crossfades a quarter of the loop"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 200
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/pcm-1-2.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 512, crossfade = 16256, start = 6503, length = 9753, speed = 16384 }
+blocks = 12
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/loop-xfade-quarter-l.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/loop-xfade-quarter-r.f32"
+channel = "right"
+atol = 1e-6
+
+[[case.check]]
+kind = "voice-active"
+block = 11
+
+
+[[case]]
+name = "XFD 127 crossfades half of the loop"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 200
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/pcm-1-2.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 512, crossfade = 32512, start = 6503, length = 9753, speed = 16384 }
+blocks = 12
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/loop-xfade-half-l.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/loop-xfade-half-r.f32"
+channel = "right"
+atol = 1e-6
+
+[[case.check]]
+kind = "voice-active"
+block = 11
+
+
+[[case]]
+name = "the crossfade follows the pitched cursor"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 200
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/pcm-1-2.i16"
+
+[[case.step]]
+note = 67
+vel = 100
+params = { play = 512, crossfade = 32512, start = 6503, length = 9753, speed = 16384 }
+blocks = 12
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/loop-xfade-pitched-l.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/loop-xfade-pitched-r.f32"
+channel = "right"
+atol = 1e-6
+
+[[case.check]]
+kind = "voice-active"
+block = 11
+
+# the instruction ceiling of the crossfade
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 8499
+
+
+[[case]]
+name = "REV.L XFD 0 loops the region backwards"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 200
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/pcm-1-2.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 256, crossfade = 0, start = 6503, length = 9753, speed = 16384 }
+blocks = 6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/rev-loop-hard-l.f32"
+atol = 0
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/rev-loop-hard-r.f32"
+channel = "right"
+atol = 0
+
+[[case.check]]
+kind = "voice-active"
+block = 5
+
+
+[[case]]
+name = "REV.L XFD 127 crossfades half of the loop with the audio after END"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 200
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/pcm-1-2.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 256, crossfade = 32512, start = 6503, length = 9753, speed = 16384 }
+blocks = 12
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/rev-loop-xfade-half-l.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/rev-loop-xfade-half-r.f32"
+channel = "right"
+atol = 1e-6
+
+[[case.check]]
+kind = "voice-active"
+block = 11
+
+
+[[case]]
+name = "the REV.L crossfade follows the pitched cursor"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 200
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/pcm-1-2.i16"
+
+[[case.step]]
+note = 67
+vel = 100
+params = { play = 256, crossfade = 32512, start = 6503, length = 9753, speed = 16384 }
+blocks = 12
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/rev-loop-xfade-pitched-l.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/rev-loop-xfade-pitched-r.f32"
+channel = "right"
+atol = 1e-6
+
+[[case.check]]
+kind = "voice-active"
+block = 11
+
+
+[[case]]
+name = "SPEED -32 plays at half speed and keeps the pitch"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 4800
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/sine4800-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 768, crossfade = 0, start = 0, length = 32512, speed = 8192 }
+blocks = 304
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/stretch-half.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/stretch-half.f32"
+channel = "right"
+atol = 1e-6
+
+[[case.check]]
+kind = "pitch-hz"
+expect = 300
+blocks = [4, 250]
+cents = 5
+
+[[case.check]]
+kind = "voice-ends"
+after = 297
+within = 301
+
+
+[[case]]
+name = "SPEED +32 plays at double speed and keeps the pitch"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 4800
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/sine4800-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 768, crossfade = 0, start = 0, length = 32512, speed = 24576 }
+blocks = 79
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/stretch-double.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/stretch-double.f32"
+channel = "right"
+atol = 1e-6
+
+[[case.check]]
+kind = "pitch-hz"
+expect = 300
+blocks = [2, 70]
+cents = 10
+
+[[case.check]]
+kind = "voice-ends"
+after = 72
+within = 77
+
+
+[[case]]
+name = "TUNE (the note) moves the pitch alone while stretching, inside the instruction ceiling"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 4800
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/sine4800-plane.i16"
+
+[[case.step]]
+note = 72
+vel = 100
+params = { play = 768, crossfade = 0, start = 0, length = 32512, speed = 8192 }
+blocks = 304
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/stretch-up-half.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/stretch-up-half.f32"
+channel = "right"
+atol = 1e-6
+
+[[case.check]]
+kind = "pitch-hz"
+expect = 600
+blocks = [4, 170]
+cents = 5
+
+[[case.check]]
+kind = "voice-ends"
+after = 297
+within = 301
+
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926
+
+
+[[case]]
+name = "a quarter-speed FWD.L wraps by splices"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 4800
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/sine4800-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 512, crossfade = 0, start = 0, length = 8128, speed = 0 }
+blocks = 200
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/stretch-loop-quarter.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/stretch-loop-quarter.f32"
+channel = "right"
+atol = 1e-6
+
+[[case.check]]
+kind = "pitch-hz"
+expect = 300
+blocks = [4, 198]
+cents = 5
+
+[[case.check]]
+kind = "voice-active"
+block = 199
+
+
+[[case]]
+name = "a stretched REV.L loop over the whole sample keeps the note's pitch"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 4800
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/sine4800-plane.i16"
+
+[[case.step]]
+note = 67
+vel = 100
+params = { play = 256, crossfade = 0, start = 0, length = 32512, speed = 20480 }
+blocks = 130
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/stretch-rev-loop.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/stretch-rev-loop.f32"
+channel = "right"
+atol = 1e-6
+
+[[case.check]]
+kind = "pitch-hz"
+expect = 449.5
+blocks = [4, 128]
+cents = 5
+
+
+[[case]]
+name = "SPEED p-locked on mid-note stretches from the cursor"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 4800
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/sine4800-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 768, crossfade = 0, start = 0, length = 32512, speed = 16384 }
+blocks = 8
+
+[[case.step]]
+params = { play = 768, crossfade = 0, start = 0, length = 32512, speed = 8192 }
+blocks = 32
+
+[[case.check]]
+kind = "finite"
+
+[[case.check]]
+kind = "pitch-hz"
+expect = 300
+blocks = [12, 40]
+cents = 5
+
+[[case.check]]
+kind = "voice-active"
+block = 39
+
+
+[[case]]
+name = "STRT turned right in FWD.L holds the loop under the playhead"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 1600
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/sine-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 512, crossfade = 16384, start = 8192, length = 8192, speed = 16384 }
+blocks = 4
+
+[[case.step]]
+trigger = false
+params = { start = 8448 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 8704 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 8960 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 9216 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 9472 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 9728 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 9984 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 10240 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 10496 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 10752 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 11008 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 11264 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 11520 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 11776 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 12032 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 12288 }
+blocks = 26
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/move-right-fwd.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/move-right-fwd.f32"
+channel = "right"
+atol = 1e-6
+
+[[case.check]]
+kind = "voice-active"
+block = 59
+
+
+[[case]]
+name = "STRT turned left in FWD.L joins the wrap without a click"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 1600
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/sine-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 512, crossfade = 16384, start = 16384, length = 8192, speed = 16384 }
+blocks = 4
+
+[[case.step]]
+trigger = false
+params = { start = 16128 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 15872 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 15616 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 15360 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 15104 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 14848 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 14592 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 14336 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 14080 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 13824 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 13568 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 13312 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 13056 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 12800 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 12544 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 12288 }
+blocks = 26
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/move-left-fwd.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/move-left-fwd.f32"
+channel = "right"
+atol = 1e-6
+
+[[case.check]]
+kind = "voice-active"
+block = 59
+
+
+[[case]]
+name = "STRT turned right in REV.L holds the loop under the playhead"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 1600
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/sine-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 256, crossfade = 16384, start = 8192, length = 8192, speed = 16384 }
+blocks = 4
+
+[[case.step]]
+trigger = false
+params = { start = 8448 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 8704 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 8960 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 9216 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 9472 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 9728 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 9984 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 10240 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 10496 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 10752 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 11008 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 11264 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 11520 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 11776 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 12032 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 12288 }
+blocks = 26
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/move-right-rev.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/move-right-rev.f32"
+channel = "right"
+atol = 1e-6
+
+[[case.check]]
+kind = "voice-active"
+block = 59
+
+
+[[case]]
+name = "STRT turned left in REV.L joins the wrap without a click"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 1600
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/sine-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 256, crossfade = 16384, start = 16384, length = 8192, speed = 16384 }
+blocks = 4
+
+[[case.step]]
+trigger = false
+params = { start = 16128 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 15872 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 15616 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 15360 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 15104 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 14848 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 14592 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 14336 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 14080 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 13824 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 13568 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 13312 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 13056 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 12800 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 12544 }
+blocks = 2
+
+[[case.step]]
+trigger = false
+params = { start = 12288 }
+blocks = 26
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/move-left-rev.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/move-left-rev.f32"
+channel = "right"
+atol = 1e-6
+
+[[case.check]]
+kind = "voice-active"
+block = 59
+
+
+# STRT 0 on a 1600-frame sine of period 150 in both channels, which divides neither loop (FWD.L LEN 32: 403 frames; REV.L LEN 127: the
+# whole sample): no audio lies outside the loop on the fade-in side, so the head of the loop fades in and the wrap target moves in by X.
+# The tables are xfade_model.loop_moving; rig_refs_gen.py asserts that their largest step stays within 1.5 times the steady sine's.
+
+[[case]]
+name = "FWD.L at STRT 0 with XFD 127 fades the head of the loop in at every wrap"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 1600
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/sine150-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 512, crossfade = 32512, start = 0, length = 8192, speed = 16384 }
+blocks = 40
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/strt0-fwd-max.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/strt0-fwd-max.f32"
+channel = "right"
+atol = 1e-6
+
+[[case.check]]
+kind = "voice-active"
+block = 39
+
+
+[[case]]
+name = "FWD.L at STRT 0 with XFD 64 fades the head of the loop in at every wrap"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 1600
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/sine150-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 512, crossfade = 16384, start = 0, length = 8192, speed = 16384 }
+blocks = 40
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/strt0-fwd-mid.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/strt0-fwd-mid.f32"
+channel = "right"
+atol = 1e-6
+
+[[case.check]]
+kind = "voice-active"
+block = 39
+
+
+[[case]]
+name = "REV.L over the whole sample with XFD 127 fades the top of the loop in at every wrap"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 1600
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/sine150-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 256, crossfade = 32512, start = 0, length = 32512, speed = 16384 }
+blocks = 120
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/strt0-rev-max.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/strt0-rev-max.f32"
+channel = "right"
+atol = 1e-6
+
+[[case.check]]
+kind = "voice-active"
+block = 119
+
+
+[[case]]
+name = "REV.L over the whole sample with XFD 64 fades the top of the loop in at every wrap"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 1600
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/sine150-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 256, crossfade = 16384, start = 0, length = 32512, speed = 16384 }
+blocks = 120
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/strt0-rev-mid.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/strt0-rev-mid.f32"
+channel = "right"
+atol = 1e-6
+
+[[case.check]]
+kind = "voice-active"
+block = 119
+
+
+[[case]]
+name = "FWD.L over the whole sample with XFD 0 is the plain loop: the last frame stays in the loop"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 1600
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/sine150-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 512, crossfade = 0, start = 0, length = 32512, speed = 16384 }
+blocks = 110
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/whole-fwd-hard.f32"
+atol = 0
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/whole-fwd-hard.f32"
+channel = "right"
+atol = 0
+
+[[case.check]]
+kind = "voice-active"
+block = 109
+
+
+[[case]]
+name = "REV.L over the whole sample with XFD 0 is the plain loop: the last frame stays in the loop"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 1600
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/sine150-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 256, crossfade = 0, start = 0, length = 32512, speed = 16384 }
+blocks = 110
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/whole-rev-hard.f32"
+atol = 0
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/whole-rev-hard.f32"
+channel = "right"
+atol = 0
+
+[[case.check]]
+kind = "voice-active"
+block = 109
+
+
+# the hits of tests/stretch_metrics.py's break: rig_refs_gen.py asserts on this table that none is missed or doubled, each within
+# 2 ms of its time and its attack within 1 dB (an onset splices the head to the hit's start)
+[[case]]
+name = "a drum break at double speed plays every hit once, on time, with its attack"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 15000
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/break-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 768, crossfade = 0, start = 0, length = 32512, speed = 24576 }
+blocks = 240
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/break-double.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/break-double.f32"
+channel = "right"
+atol = 1e-6
+
+# the worst block (a coarse search) keeps 10 % of the voice's 12140 instructions
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926
+
+
+# the head runs ahead of the grid and is taken back before each onset (searches inside the window between the hits)
+[[case]]
+name = "a drum break at SPEED -16 repeats no hit"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 15000
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/break-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 768, crossfade = 0, start = 0, length = 32512, speed = 12288 }
+blocks = 670
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/break-slow.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/break-slow.f32"
+channel = "right"
+atol = 1e-6
+
+# the worst block (a coarse search) keeps 10 % of the voice's 12140 instructions
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926
+
+
+# FWD.L over [3780, 12756): the wrap splices to 256 samples of head frames before the kick, so the kick is whole at every pass
+[[case]]
+name = "a stretched drum loop wraps onto its kick"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 15000
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/break-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 512, crossfade = 0, start = 8192, length = 19456, speed = 20480 }
+blocks = 455
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/break-loop.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/break-loop.f32"
+channel = "right"
+atol = 1e-6
+
+# the worst block (a coarse search) keeps 10 % of the voice's 12140 instructions
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926
+
+
+# no audio before the entry: the entry's head starts at full level while the old one fades out
+[[case]]
+name = "a stretched drum loop from the sample's start plays its first hit at full level at every wrap"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 15000
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/break-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 512, crossfade = 0, start = 0, length = 19456, speed = 20480 }
+blocks = 230
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/break-loop-start.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/break-loop-start.f32"
+channel = "right"
+atol = 1e-6
+
+# the worst block (a coarse search) keeps 10 % of the voice's 12140 instructions
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926
+
+
+# REV.L over the same region at SPEED -8: the wrap's splice is 1024 samples (XFD 64)
+[[case]]
+name = "a stretched REV.L drum loop with XFD 64"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 15000
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/break-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 256, crossfade = 16384, start = 8192, length = 19456, speed = 14336 }
+blocks = 480
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/break-rev-loop.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/break-rev-loop.f32"
+channel = "right"
+atol = 1e-6
+
+# the worst block (a coarse search) keeps 10 % of the voice's 12140 instructions
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926
+
+
+# an equal-tempered triad: rig_refs_gen.py asserts the envelope's ripple within 0.5 dB of the sample's own and the energy off the
+# partials below -18 dB (the searches join the grains in phase; a poorer match gets a longer splice with the power lift)
+[[case]]
+name = "a chord at SPEED +16 keeps its level and its partials"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 16000
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/chord-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 768, crossfade = 0, start = 0, length = 32512, speed = 20480 }
+blocks = 354
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/chord-fast.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/chord-fast.f32"
+channel = "right"
+atol = 1e-6
+
+# the worst block (a coarse search) keeps 10 % of the voice's 12140 instructions
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926
+
+# SPEED turned while the break's loop plays (rig_refs_gen.py SPEED_TURNS): a wrap is spliced once, whatever the grid does meanwhile.
+# The grid slows after the wrap's splice has started: no second splice when it reaches the bound (the kick twice)
+[[case]]
+name = "SPEED turned down between a drum loop's wrap splice and its wrap plays the kick once"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 15000
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/break-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 512, crossfade = 0, start = 8192, length = 19456, speed = 24576 }
+blocks = 275
+
+[[case.step]]
+trigger = false
+params = { play = 512, crossfade = 0, start = 8192, length = 19456, speed = 8192 }
+blocks = 425
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/speed-down-at-wrap.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/speed-down-at-wrap.f32"
+channel = "right"
+atol = 1e-6
+
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926
+
+
+# the grid speeds up and wraps while a search's splice runs: the wrap's splice follows it at once (the loop's tail for a whole pass)
+[[case]]
+name = "SPEED turned up so that the grid wraps under a running splice still wraps the drum loop onto its kick"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 15000
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/break-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 512, crossfade = 0, start = 8192, length = 19456, speed = 8192 }
+blocks = 1105
+
+[[case.step]]
+trigger = false
+params = { play = 512, crossfade = 0, start = 8192, length = 19456, speed = 24576 }
+blocks = 215
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/speed-up-at-wrap.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/speed-up-at-wrap.f32"
+channel = "right"
+atol = 1e-6
+
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926
+
+
+# the grid slows under the wrap's splice (XFD 64): it wraps when the head reaches the kick, so the hits after it are found in time
+[[case]]
+name = "SPEED turned down under a drum loop's 1024-sample wrap splice wraps the grid with the kick"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 15000
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/break-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 512, crossfade = 16384, start = 8192, length = 19456, speed = 24576 }
+blocks = 255
+
+[[case.step]]
+trigger = false
+params = { play = 512, crossfade = 16384, start = 8192, length = 19456, speed = 8192 }
+blocks = 545
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/speed-down-in-wrap.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/speed-down-in-wrap.f32"
+channel = "right"
+atol = 1e-6
+
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926
+
+
+# soft note starts under ringing notes: the slow detector (8 hops against 1.5 times their envelope) finds each note after the first, and
+# its splice starts the note within 2 ms (rig_refs_gen.py ONSETS asserts it on the model's cursors)
+[[case]]
+name = "a plucked line at SPEED +16 starts every note on time"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 14400
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/pluck-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 768, crossfade = 0, start = 0, length = 32512, speed = 20480 }
+blocks = 320
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/pluck-fast.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/pluck-fast.f32"
+channel = "right"
+atol = 1e-6
+
+# the worst block keeps 10 % of the voice's 12140 instructions
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926
+
+
+# REV: the detector finds attacks while it scans down, and the head starts 768 samples above one so that it plays the hit's body to its
+# cut in one piece and reaches the cut with the grid (within 2 ms); the region's first frame, loud, is an attack too
+[[case]]
+name = "a reversed drum break at SPEED +16 cuts every hit on time"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 15000
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/break-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 0, crossfade = 0, start = 0, length = 32512, speed = 20480 }
+blocks = 334
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/break-rev.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/break-rev.f32"
+channel = "right"
+atol = 1e-6
+
+# the worst block keeps 10 % of the voice's 12140 instructions
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926
+
+
+# the same slower than the head: the head waits in the tail above each hit, then runs in
+[[case]]
+name = "a reversed drum break at SPEED -16 cuts every hit on time"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 15000
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/break-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 0, crossfade = 0, start = 0, length = 32512, speed = 12288 }
+blocks = 665
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/break-rev-slow.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/break-rev-slow.f32"
+channel = "right"
+atol = 1e-6
+
+# the worst block keeps 10 % of the voice's 12140 instructions
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926
+
+
+# the detector and the searches read both planes (the mean of the hop sums, the mean of the planes): a sound on one side has its
+# onsets; the silent left stays silent
+[[case]]
+name = "a drum break on the right plane alone keeps its hits"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 15000
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/break-right-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 768, crossfade = 0, start = 0, length = 32512, speed = 24576 }
+blocks = 240
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/break-right-l.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/break-right-r.f32"
+channel = "right"
+atol = 1e-6
+
+# the worst block keeps 10 % of the voice's 12140 instructions
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926
+
+
+# SPEED -64: the head waits in each tail; no search splices the head onto itself (the splice log of the model, rig_refs_gen.py)
+[[case]]
+name = "a drum break at a quarter of its speed plays every hit once"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 15000
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/break-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 768, crossfade = 0, start = 0, length = 32512, speed = 0 }
+blocks = 1880
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/break-quarter.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/break-quarter.f32"
+channel = "right"
+atol = 1e-6
+
+# the worst block keeps 10 % of the voice's 12140 instructions
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926
+
+
+# ---- the onset map (rig_refs_gen.py MAPPED): the list is written into `_xfade_map` as the ColdFire writes it (heap word 0 on, then the
+# slot's directory word: 0x5a000000, slot 0 is the pool's entry 0, and page word 6 that says the directory is there), and the output is the model's with that map
+[[case]]
+name = "with its onset map, close pairs at a quarter of the speed keep their second hit on the grid (the head waits in silence)"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 16000
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/pairs-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+data = [["_xfade_map", 1024, "ref/map-pairs-quarter.u32"]]
+pokes = [["_xfade_map", 0, 1509949440]]
+page_words = { 6 = 0x584d4150 }
+params = { play = 768, crossfade = 0, start = 0, length = 32512, speed = 0 }
+blocks = 2000
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/map-pairs-quarter.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/map-pairs-quarter.f32"
+channel = "right"
+atol = 1e-6
+
+# the worst block keeps 10 % of the voice's 12140 instructions
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926
+
+
+[[case]]
+name = "with its onset map, close pairs a fifth up at a quarter of the speed: the head that waited starts on its fraction"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 16000
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/pairs-plane.i16"
+
+[[case.step]]
+note = 67
+vel = 100
+data = [["_xfade_map", 1024, "ref/map-pairs-fifth.u32"]]
+pokes = [["_xfade_map", 0, 1509949440]]
+page_words = { 6 = 0x584d4150 }
+params = { play = 768, crossfade = 0, start = 0, length = 32512, speed = 0 }
+blocks = 2000
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/map-pairs-fifth.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/map-pairs-fifth.f32"
+channel = "right"
+atol = 1e-6
+
+# the worst block keeps 10 % of the voice's 12140 instructions
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926
+
+
+[[case]]
+name = "with its onset map, close pairs reversed and slowed keep every cut on the grid"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 16000
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/pairs-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+data = [["_xfade_map", 1024, "ref/map-pairs-rev-slow.u32"]]
+pokes = [["_xfade_map", 0, 1509949440]]
+page_words = { 6 = 0x584d4150 }
+params = { play = 0, crossfade = 0, start = 0, length = 32512, speed = 4096 }
+blocks = 1420
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/map-pairs-rev-slow.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/map-pairs-rev-slow.f32"
+channel = "right"
+atol = 1e-6
+
+# the worst block keeps 10 % of the voice's 12140 instructions
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926
+
+
+[[case]]
+name = "an onset map that arrives while the note plays takes over from the detector"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 16000
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/pairs-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 768, crossfade = 0, start = 0, length = 32512, speed = 8192 }
+blocks = 200
+
+[[case.step]]
+trigger = false
+data = [["_xfade_map", 1024, "ref/map-pairs-late.u32"]]
+pokes = [["_xfade_map", 0, 1509949440]]
+page_words = { 6 = 0x584d4150 }
+params = { play = 768, crossfade = 0, start = 0, length = 32512, speed = 8192 }
+blocks = 800
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/map-pairs-late.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/map-pairs-late.f32"
+channel = "right"
+atol = 1e-6
+
+# the worst block keeps 10 % of the voice's 12140 instructions
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926
+
+
+[[case]]
+name = "past the frames a full onset map covers the detector takes over"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 16000
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/pairs-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+data = [["_xfade_map", 1024, "ref/map-pairs-cap.u32"]]
+pokes = [["_xfade_map", 0, 1509949440]]
+page_words = { 6 = 0x584d4150 }
+params = { play = 768, crossfade = 0, start = 0, length = 32512, speed = 8192 }
+blocks = 1000
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/map-pairs-cap.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/map-pairs-cap.f32"
+channel = "right"
+atol = 1e-6
+
+# the worst block keeps 10 % of the voice's 12140 instructions
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926
+
+
+[[case]]
+name = "with its onset map, SPEED turned twice in a drum loop wraps onto the kick"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 15000
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/break-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+data = [["_xfade_map", 1024, "ref/map-break-loop.u32"]]
+pokes = [["_xfade_map", 0, 1509949440]]
+page_words = { 6 = 0x584d4150 }
+params = { play = 512, crossfade = 0, start = 8192, length = 19456, speed = 20480 }
+blocks = 200
+
+[[case.step]]
+trigger = false
+params = { play = 512, crossfade = 0, start = 8192, length = 19456, speed = 8192 }
+blocks = 400
+
+[[case.step]]
+trigger = false
+params = { play = 512, crossfade = 0, start = 8192, length = 19456, speed = 28160 }
+blocks = 150
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/map-break-loop.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/map-break-loop.f32"
+channel = "right"
+atol = 1e-6
+
+# the worst block keeps 10 % of the voice's 12140 instructions
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926
+
+
+[[case]]
+name = "with its onset map, a reversed drum loop cuts every hit on time"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 15000
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/break-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+data = [["_xfade_map", 1024, "ref/map-break-rev-loop.u32"]]
+pokes = [["_xfade_map", 0, 1509949440]]
+page_words = { 6 = 0x584d4150 }
+params = { play = 256, crossfade = 16384, start = 8192, length = 19456, speed = 14336 }
+blocks = 480
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/map-break-rev-loop.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/map-break-rev-loop.f32"
+channel = "right"
+atol = 1e-6
+
+# the worst block keeps 10 % of the voice's 12140 instructions
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926
+
+
+[[case]]
+name = "with its onset map, a drum break at double speed plays every hit once"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 15000
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/break-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+data = [["_xfade_map", 1024, "ref/map-break-double.u32"]]
+pokes = [["_xfade_map", 0, 1509949440]]
+page_words = { 6 = 0x584d4150 }
+params = { play = 768, crossfade = 0, start = 0, length = 32512, speed = 24576 }
+blocks = 240
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/map-break-double.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/map-break-double.f32"
+channel = "right"
+atol = 1e-6
+
+# the worst block keeps 10 % of the voice's 12140 instructions
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926
+
+
+[[case]]
+name = "with its onset map, a plucked line starts every note on time"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 14400
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/pluck-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+data = [["_xfade_map", 1024, "ref/map-pluck-fast.u32"]]
+pokes = [["_xfade_map", 0, 1509949440]]
+page_words = { 6 = 0x584d4150 }
+params = { play = 768, crossfade = 0, start = 0, length = 32512, speed = 20480 }
+blocks = 320
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/map-pluck-fast.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/map-pluck-fast.f32"
+channel = "right"
+atol = 1e-6
+
+# the worst block keeps 10 % of the voice's 12140 instructions
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926
+
+
+[[case]]
+name = "SPEED returns to zero during a chord splice and continues on the incoming head"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 16000
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/chord-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 768, crossfade = 0, start = 0, length = 32512, speed = 8192 }
+blocks = 64
+
+[[case.step]]
+trigger = false
+params = { play = 768, crossfade = 0, start = 0, length = 32512, speed = 16384 }
+blocks = 32
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/neutral-chord.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/neutral-chord.f32"
+channel = "right"
+atol = 1e-6
+
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926
+
+
+[[case]]
+name = "SPEED returns to zero during a break splice and continues on the incoming head"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 15000
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/break-plane.i16"
+
+[[case.step]]
+note = 60
+vel = 100
+params = { play = 768, crossfade = 0, start = 0, length = 32512, speed = 24576 }
+blocks = 104
+
+[[case.step]]
+trigger = false
+params = { play = 768, crossfade = 0, start = 0, length = 32512, speed = 16384 }
+blocks = 32
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/neutral-break.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/neutral-break.f32"
+channel = "right"
+atol = 1e-6
+
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926
+
+[[case]]
+name = "connected notes at half speed keep both transitions and the pitch of each tone"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 23040
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/legato-plane.i16"
+# Each plane occupies 0xb400 bytes, beyond the rig's default 0x8000 spacing.
+plane_l = 0x200e8000
+plane_r = 0x200f4000
+
+[[case.step]]
+note = 60
+vel = 100
+data = [["_xfade_map", 1024, "ref/legato.u32"]]
+pokes = [["_xfade_map", 0, 1509949440]]
+page_words = { 6 = 0x584d4150 }
+params = { play = 768, crossfade = 0, start = 0, length = 32512, speed = 8192 }
+blocks = 1440
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/legato-32.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/legato-32.f32"
+channel = "right"
+atol = 1e-6
+
+# the worst block keeps 10 % of the voice's 12140 instructions
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926
+
+[[case]]
+name = "connected notes at double speed keep both transitions and the pitch of each tone"
+device = ["dt2"]
+context = "friendly"
+pool_ctl = "_xfade_sample_ctl"
+right = true
+
+[[case.pool]]
+index = 0
+frames = 23040
+rate = 48000
+channels = 2
+token = 7
+planes = "ref/legato-plane.i16"
+# Each plane occupies 0xb400 bytes, beyond the rig's default 0x8000 spacing.
+plane_l = 0x200e8000
+plane_r = 0x200f4000
+
+[[case.step]]
+note = 60
+vel = 100
+data = [["_xfade_map", 1024, "ref/legato.u32"]]
+pokes = [["_xfade_map", 0, 1509949440]]
+page_words = { 6 = 0x584d4150 }
+params = { play = 768, crossfade = 0, start = 0, length = 32512, speed = 24576 }
+blocks = 360
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/legato-96.f32"
+atol = 1e-6
+
+[[case.check]]
+kind = "matches-table"
+file = "ref/legato-96.f32"
+channel = "right"
+atol = 1e-6
+
+# the worst block keeps 10 % of the voice's 12140 instructions
+[[case.check]]
+kind = "instructions"
+of = "steady"
+max = 10926

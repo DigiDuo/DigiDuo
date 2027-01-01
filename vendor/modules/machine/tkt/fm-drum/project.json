@@ -1,0 +1,46 @@
+{
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "name": "tkt/fm-drum",
+  "implicitDependencies": [
+    "core/services/machines",
+    "core/services/samples",
+    "core/dsp-link",
+    "core/dsp-voice",
+    "dkrt-svc-machines",
+    "dkrt-svc-samples",
+    "core/voice-pool"
+  ],
+  "metadata": {
+    "runtimeAcceptance": [
+      {
+        "files": [
+          "tests/fm-drum.device.test.ts"
+        ],
+        "firmwareOnly": "FM DRUM on the DT2 with the SHARC DSP: the machines service's block pass and core/dsp-link's DSP blocks chunk with TUNE at 0x4000, the transients from the stock pool through the runtime's pool entry to the DSP, the stock knob page and project save and load",
+        "devices": [
+          "dt2"
+        ],
+        "dsp": "sharc",
+        "modules": [
+          "tkt/fm-tone",
+          "tkt/fm-drum",
+          "tkt/xfade",
+          "core/services/machines",
+          "core/services/samples"
+        ],
+        "plusdrive": true,
+        "dksampleWasm": true,
+        "incidental": [
+          {
+            "module": "tkt/xfade",
+            "reason": "loaded beside the FM machines (the stage asks that they load next to it); its own behaviour is its tests'"
+          },
+          {
+            "module": "tkt/fm-tone",
+            "reason": "the other FM machine, loaded with this one as on a user's card; its behaviour is its own test's"
+          }
+        ]
+      }
+    ]
+  }
+}

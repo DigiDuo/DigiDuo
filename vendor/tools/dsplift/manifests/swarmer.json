@@ -1,0 +1,195 @@
+{
+  "name": "swarmer",
+  "about": "DN2 1.12 oscillator voice. The user-supplied image provides code and constants. Five sample bank pointers are supplied by the voice adapter from the initialized DN2 banks.",
+  "image": {
+    "file": "Digitone_II_OS1.12.syx",
+    "sha256": "7e5b8a733d4ab1fdf7e5d22757f7d8eddaa3cbf71d0858874a791844c02ceb35",
+    "sharcdb": "dn2-1.12"
+  },
+  "text": [
+    {
+      "name": "noise_seed",
+      "start": "0x1c4bb6",
+      "end": "0x1c4be1"
+    },
+    {
+      "name": "powf",
+      "start": "0x1c0c76",
+      "end": "0x1c0e23"
+    },
+    {
+      "name": "fdiv",
+      "start": "0x1c06ba",
+      "end": "0x1c0775"
+    },
+    {
+      "name": "truncf",
+      "start": "0x1c07cc",
+      "end": "0x1c07e3"
+    },
+    {
+      "name": "recips",
+      "start": "0xb8b526",
+      "end": "0xb8b538"
+    },
+    {
+      "name": "swm_voice",
+      "start": "0x1c813d",
+      "end": "0x1c87d3"
+    },
+    {
+      "name": "swm_ops",
+      "start": "0x1c355f",
+      "end": "0x1c35a7"
+    },
+    {
+      "name": "swm_kernels",
+      "start": "0x1c3daf",
+      "end": "0x1c4012"
+    },
+    {
+      "name": "drift",
+      "start": "0x1c4aac",
+      "end": "0x1c4b54"
+    }
+  ],
+  "data": [
+    {
+      "name": "powf_tables",
+      "start": "0x241190",
+      "end": "0x241230"
+    },
+    {
+      "name": "fm_op_defaults",
+      "start": "0x25d980",
+      "end": "0x25e190"
+    },
+    {
+      "name": "osc_bank0",
+      "start": "0x2001e888",
+      "end": "0x2001e88c",
+      "pool_base": true
+    },
+    {
+      "name": "osc_bank1",
+      "start": "0x2002f0d0",
+      "end": "0x2002f0d4",
+      "pool_base": true
+    },
+    {
+      "name": "osc_bank2",
+      "start": "0x2002f8d8",
+      "end": "0x2002f8dc",
+      "pool_base": true
+    },
+    {
+      "name": "osc_bank3",
+      "start": "0x20047938",
+      "end": "0x2004793c",
+      "pool_base": true
+    },
+    {
+      "name": "osc_bank4",
+      "start": "0x2005f998",
+      "end": "0x2005f99c",
+      "pool_base": true
+    },
+    {
+      "name": "wave_access",
+      "start": "0x25e190",
+      "end": "0x25e1d4"
+    },
+    {
+      "name": "swm_tables",
+      "start": "0x266e10",
+      "end": "0x2673a8"
+    },
+    {
+      "name": "swm_detune",
+      "start": "0x804abe88",
+      "end": "0x804ace88"
+    }
+  ],
+  "entries": {
+    "swm_init": "0x1c8246",
+    "swm_setup": "0x1c82c0",
+    "swm_trigger": "0x1c8560",
+    "swm_engine": "0x1c85ad"
+  },
+  "tables": [
+    {
+      "at": "0x25e1bc",
+      "words": 6
+    }
+  ],
+  "abs24": [
+    "0x1c0dc5",
+    "0x1c4bc1",
+    "0x1c4bca",
+    "0x1c819b",
+    "0x1c8228",
+    "0x1c8263",
+    "0x1c82a9",
+    "0x1c8363",
+    "0x1c842c",
+    "0x1c843e",
+    "0x1c848e",
+    "0x1c84cf",
+    "0x1c8740",
+    "0x1c874d"
+  ],
+  "abs32": [
+    "0x1c0ca3",
+    "0x1c0ce1",
+    "0x1c0cec",
+    "0x1c0cf8",
+    "0x1c0d83",
+    "0x1c0df6",
+    "0x1c0dfc",
+    "0x1c0e1f",
+    "0x1c3561",
+    "0x1c3566",
+    "0x1c4ac8",
+    "0x1c4ad6",
+    "0x1c4ae9",
+    "0x1c4af5",
+    "0x1c4b06",
+    "0x1c4b16",
+    "0x1c4b2b",
+    "0x1c4b38",
+    "0x1c4b40",
+    "0x1c4b48",
+    "0x1c4b50",
+    "0x1c4bc5",
+    "0x1c4bce",
+    "0x1c819f",
+    "0x1c822c",
+    "0x1c8267",
+    "0x1c826d",
+    "0x1c828c",
+    "0x1c828f",
+    "0x1c8292",
+    "0x1c8295",
+    "0x1c82ad",
+    "0x1c8367",
+    "0x1c8430",
+    "0x1c8444",
+    "0x1c8482",
+    "0x1c8494",
+    "0x1c84b1",
+    "0x1c84b4",
+    "0x1c84d3",
+    "0x1c84f1",
+    "0x1c8560",
+    "0x1c8563",
+    "0x1c85a0",
+    "0x1c85a6",
+    "0x1c8744",
+    "0x1c8751"
+  ],
+  "rel24": [
+    "0x1c0cf2",
+    "0x1c3de3",
+    "0x1c3f1d"
+  ]
+}
