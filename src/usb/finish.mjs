@@ -39,14 +39,15 @@ function check(ok, message) {
 }
 
 export const currentImage = '66bf67b835cc7f49';
-export const priorImages = ['fca9b2d3a417daec', '0384f5c0d3d49c3e', '3c9ca53d7082bd92', '458ede948240bc18', '2e10bd6e411a9dc0', '65a06c2ebfe02f1d', '109e53357f483acd', 'ad0e491d5ab8d290', 'e8aa508bdf4b1724', 'ec8ad796ded4a4a0', 'cb7480a7ae35a4fa', '3c1d0251694ddaa7'];
+export const priorImages = ['01f955ba3a2f4ce3', '53c9a3b24c422937', 'fca9b2d3a417daec', '0384f5c0d3d49c3e', '3c9ca53d7082bd92', '458ede948240bc18', '2e10bd6e411a9dc0', '65a06c2ebfe02f1d', '109e53357f483acd', 'ad0e491d5ab8d290', 'e8aa508bdf4b1724', 'ec8ad796ded4a4a0', 'cb7480a7ae35a4fa', '3c1d0251694ddaa7'];
 function runtime(info, allowPrevious = false) {
   check(
     info.port === 'dt2' &&
       info.runtime === 3335 &&
       (info.image_id === currentImage || (allowPrevious && priorImages.includes(info.image_id))) &&
       info.fw_id === '26c22f6652625ac2',
-    'Load the matching DigiDuo .syx first.',
+    allowPrevious ? 'This builder doesn’t recognise the installed firmware. Check for a newer DigiDuo builder.'
+      : 'Load the matching DigiDuo .syx first.',
   );
   check(
     !info.card_read_only && !info.upload_open && [1, 2].includes(info.card_state),
@@ -120,7 +121,7 @@ const names = new Map([
 ]);
 const fileLabel = path => names.get(path) ?? path;
 
-export async function samples(session, plan, progress, write) {
+export async function samples(session, plan, progress, write, expectedImage = currentImage) {
   // The stock file service can lag the runtime on restart. A lost write
   // acknowledgement is ambiguous. Only retry a read-only file lookup.
   const drive = new RpcFiles({
@@ -133,7 +134,8 @@ export async function samples(session, plan, progress, write) {
       } catch (error) {
         if (type !== RPC_FILE.FILE_INFO_V2 || error.kind !== 'timeout') throw error;
         progress('Waiting for sample storage');
-        runtime(await session.info());
+        const info = runtime(await session.info(), priorImages.includes(expectedImage));
+        check(info.image_id === expectedImage, 'Device changed. Reconnect.');
         return session.rpc(type, body, timeout);
       }
     },
@@ -191,7 +193,7 @@ export async function finish(session, plan, progress, review, update = false) {
   const image = (await identify(session, false, update))?.image_id;
   check(image, 'Load the matching DigiDuo .syx first.');
   check(update ? priorImages.includes(image) : image === currentImage, 'Device changed. Reconnect.');
-  await samples(session, plan, progress, false);
+  await samples(session, plan, progress, false, image);
   const initial = runtime(await session.info(), update);
   const pending = [];
   const previous = new Map();
@@ -217,7 +219,7 @@ export async function finish(session, plan, progress, review, update = false) {
     for (const [name, file] of previous) files.push(await backup(session, name, file, progress));
     if (await review(files) !== true) return null;
     check((await identify(session, false, update))?.image_id === image, 'Device changed. Reconnect.');
-    await samples(session, plan, progress, false);
+    await samples(session, plan, progress, false, image);
     for (const path of pending) await unchanged(path);
   }
   async function put(path) {

@@ -12,17 +12,21 @@ export async function prepare(files, pins, wasm) {
   return { image, ...await components(files.slice(1), pins.slice(1), wasm) };
 }
 
-export async function installMode(session) {
-  const info = await identify(session, false, true);
+function mode(info) {
   return priorImages.includes(info?.image_id) ? 'update' : Boolean(info);
 }
 
+export async function installMode(session) {
+  return mode(await identify(session, false, true));
+}
+
 export async function install(session, plan, resume, progress, afterOS, review) {
-  const current = await installMode(session);
+  const info = await identify(session, false, true);
+  const current = mode(info);
   if (current !== resume) throw Error('Device changed. Reconnect.');
   if (current !== true) {
     const staged = {...plan, banks: stagedBanks(plan)};
-    await samples(session, staged, progress, false);
+    await samples(session, staged, progress, false, info?.image_id);
     if (current === 'update' && !await finish(session, plan, progress, review, true)) return null;
     // The two sample banks and setup file share one progress bar. Files
     // already verified on the device count towards the step as well.
@@ -35,10 +39,10 @@ export async function install(session, plan, resume, progress, afterOS, review) 
     await samples(session, staged, (label, n, total, path) => {
       if (offsets.has(path)) progress(label, offsets.get(path) + n, bytes, 1);
       else progress(label);
-    }, true);
+    }, true, info?.image_id);
     progress('Verifying files on the +Drive', bytes, bytes, 1);
-    if (await samples(session, staged, progress, false)) throw Error('Staged files changed. Retry the installation.');
-    if (await installMode(session) !== current) throw Error('Device changed. Reconnect.');
+    if (await samples(session, staged, progress, false, info?.image_id)) throw Error('Staged files changed. Retry the installation.');
+    if ((await identify(session, false, true))?.image_id !== info?.image_id) throw Error('Device changed. Reconnect.');
     progress('Sending OS', 0, plan.image.length, 2);
     await upgrade(session, plan.image, (label, n, total) => progress(label, n, total, 2));
     // The instrument can finish independently. The browser may disappear now.

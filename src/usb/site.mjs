@@ -186,14 +186,15 @@ async function run(keep = false) {
     await fail(error);
   } finally { clearInterval(timer); meter.hidden = true; percent.textContent = ''; }
 }
-async function fail(error) {
+async function fail(error, connecting = false) {
   await release();
   lock(false);
   alt.hidden = true;
   if (!restoring) title.textContent = 'Installation paused';
-  info.textContent = 'Check the instrument screen. Leave power connected until startup finishes.';
+  info.textContent = connecting ? 'Couldn’t connect to a compatible Digitakt II.'
+    : 'Check the instrument screen. Leave power connected until startup finishes.';
   status.classList.add('error-text');
-  status.textContent = 'Not confirmed. ' + error.message;
+  status.textContent = connecting ? error.message : 'Not confirmed. ' + error.message;
   button(action, 'Reconnect and check', check);
 }
 async function check() {
@@ -220,7 +221,7 @@ async function check() {
         : 'DigiDuo will replace the current OS.';
       button(action, device.resume ? 'Check and repair' : device.update ? 'Update DigiDuo' : 'Install DigiDuo', () => run());
     }
-  } catch (error) { await fail(error); }
+  } catch (error) { await fail(error, true); }
 }
 function open(restore) {
   restoring = restore;
