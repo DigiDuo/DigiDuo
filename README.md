@@ -6,8 +6,11 @@ DigiDuo adds four Digitone II synth machines to the Digitakt II.
 
 ## What’s new in 0.1.5
 
-- Play chords with one trig, with or without the arp.
-- Learn and recall up to 16 chords per pattern.
+- Press **FUNC + KEYBOARD** once to open the new Keyboard Setup. Turn **E** to choose a chord mode.
+- Play chords with one trig, with or without the arp. Press **FUNC + YES** in Keyboard Setup to learn up to 16 chords per pattern.
+- Fixed missed keyboard taps and track changes after releasing **TRK + KEYBOARD** together.
+
+Already on 0.1.5? Run the updated builder again to get these fixes.
 
 ## Quick start
 

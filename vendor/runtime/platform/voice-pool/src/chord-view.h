@@ -13,7 +13,7 @@ void vp_keyboard_bind(uint32_t fn) { keyboard = (const kb_ui *)(uintptr_t)fn; }
 
 static dk_ui_view *ch_page;
 static uint8_t last_root = 255;
-static unsigned ch_step, ch_slot, ch_track, ch_opening;
+static unsigned ch_step, ch_slot, ch_track, ch_opening, ch_entry_func;
 static uint64_t ch_keys;
 static dk_key ch_exit;
 static int8_t ch_turns[9];
@@ -126,7 +126,7 @@ static void ch_draw(void *arg, const dk_canvas *c)
     panel.octave = chord_octave();
     panel.shape = chord_shape_name(chord_mask(chords.scale), chords.shape);
     panel.lit = 0;
-    panel.held = BYTE(vp_ed_key_down(DK_KEY_FUNC));
+    panel.held = !ch_entry_func && BYTE(vp_ed_key_down(DK_KEY_FUNC));
     panel.occupied = 0;
     uint8_t (*bank)[17] = chord_bank();
     for (unsigned i = 0; i < 16; i++) {
@@ -152,7 +152,7 @@ static void ch_turn(void *arg, uint32_t k, int32_t count)
     int d = arp_delta(ch_turns + k, k, count);
     if (!d)
         return;
-    panel.held = BYTE(vp_ed_key_down(DK_KEY_FUNC));
+    panel.held = !ch_entry_func && BYTE(vp_ed_key_down(DK_KEY_FUNC));
     panel.step = ch_step;
     keyboard->turn(&panel, k, d);
     ch_sync();
@@ -185,6 +185,8 @@ static int32_t ch_key(void *arg, dk_key k, uint32_t flags)
     (void)arg;
     uint64_t bit = (uint64_t)1 << (k & 63);
     if (!(flags & DK_UI_KEY_DOWN)) {
+        if (k == DK_KEY_FUNC)
+            ch_entry_func = 0;
         if (k == ch_exit) {
             dk_ui_view_close(ch_page);
             return 0;
@@ -196,6 +198,11 @@ static int32_t ch_key(void *arg, dk_key k, uint32_t flags)
     if (ch_keys & bit)
         return 1;
     int func = BYTE(vp_ed_key_down(DK_KEY_FUNC));
+    /* Repeating the shortcut must not open stock setup behind our view. */
+    if (k == DK_KEY_KEYBOARD && func) {
+        ch_keys |= bit;
+        return 1;
+    }
     if (k == DK_KEY_UP || k == DK_KEY_DOWN)
         return 0;
     if (ch_invert(k)) {
@@ -259,6 +266,8 @@ static void ch_open(void)
     if (!arp_audio(ch_track))
         return;
     ch_slot = 16;
+    /* Only a fresh FUNC press should show per-track/pattern configuration. */
+    ch_entry_func = BYTE(vp_ed_key_down(DK_KEY_FUNC));
     ch_exit = DK_KEY_NONE;
     ch_keys = 0;
     for (unsigned i = 0; i < 9; i++)
@@ -323,6 +332,8 @@ static void ch_poll(unsigned kb)
         if (!ch_page)
             ch_open();
     }
+    if (ch_entry_func && !BYTE(vp_ed_key_down(DK_KEY_FUNC)))
+        ch_entry_func = 0;
     if (ch_page && panel.track != ch_track && arp_audio(panel.track)) {
         ch_step = 0;
         ch_track = panel.track;
