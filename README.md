@@ -6,11 +6,9 @@ DigiDuo adds four Digitone II synth machines to the Digitakt II.
 
 ## What’s new in 0.1.4
 
-- Added an arpeggiator to all audio machines, including XFade. Switching from OneShot to Wavetone keeps the arp running.
-- Added 427 Digitone II presets to the Digitakt II preset browser. Setup uses free slots and skips identical sounds.
-- Moved DSP diagnostics out of the Overbridge audio stream. This eliminated the static source in the emulator.
-
-**Use USB MIDI mode for now.** Overbridge recording in Ableton and the reported safe-mode fault remain unverified on hardware.
+- Added an arpeggiator to all machines.
+- Added 427 Digitone II presets.
+- Moved DSP diagnostics out of the Overbridge audio stream.
 
 ## Quick start
 
@@ -21,11 +19,7 @@ DigiDuo adds four Digitone II synth machines to the Digitakt II.
 - Left and right select a step. E sets its pitch offset. Down mutes it and up restores it. H sets the pattern length.
 - Hold FUNC and press RECORD, STOP or PLAY to copy, paste or clear the arp.
 
-The four synths store arp settings with compatible DigiDuo presets. Stock audio machines and XFade use settings per track, shared across projects.
-
 **Digitone II presets** — Setup installs 427 sounds in free +Drive slots, starting in G and H. Press **PRESET/KIT → PRESET LOAD**. Hold **FUNC + YES** to preview and press **YES** to load the sound and its synth. Two unsupported LFO routes are disabled. Sounds can differ.
-
-Keep the preset browser closed during setup. If interrupted, run setup again. Existing sounds are preserved, including when you restore stock OS. The synth presets require DigiDuo.
 
 ## What’s included
 

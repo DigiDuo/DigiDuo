@@ -79,7 +79,7 @@
     </section>
   </main>
   <footer class="wrap">
-    <nav><button id="presets-open">DN2 presets</button><button id="restore" hidden>Restore stock OS</button><button data-open="guide">Build guide</button><button data-open="about">About</button><a href="mailto:digiduo_firmware@proton.me">Feedback</a><a href="https://github.com/DigiDuo/DigiDuo" target="_blank" rel="noopener noreferrer">DigiDuo source</a></nav>
+    <nav><button id="restore" hidden>Restore stock OS</button><button data-open="guide">Build guide</button><button data-open="about">About</button><a href="mailto:digiduo_firmware@proton.me">Feedback</a><a href="https://github.com/DigiDuo/DigiDuo" target="_blank" rel="noopener noreferrer">DigiDuo source</a></nav>
   </footer>
   <dialog id="presets" aria-labelledby="presets-title">
     <div class="dhead"><h2 id="presets-title">Digitone II presets</h2>@@CLOSE@@</div>
@@ -126,6 +126,8 @@
         <li>Choose <strong>Install via USB</strong> in desktop Chrome. Allow MIDI access and press YES on the Digitakt II when prompted. Preparation can take a few minutes. Keep power and USB connected until DigiDuo is ready. If interrupted, let startup finish, merge the same originals and choose Install via USB again.</li>
         <li>Or download the ZIP and follow Components/README.txt. To return to stock, choose <strong>Restore stock OS</strong> and provide the original Digitakt II OS 1.17.</li>
       </ol>
+      <p>USB installs and updates add missing Digitone II presets to free +Drive slots. Open <strong>PRESET/KIT → PRESET LOAD</strong> on the Digitakt II to browse them.</p>
+      <p><button id="presets-open" class="under link-accent">Send a preset directly to a track</button></p>
       <button class="under link-accent" data-open="checksums">Check expected file hashes</button>
     </div>
   </dialog>

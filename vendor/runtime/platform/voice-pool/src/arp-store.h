@@ -66,19 +66,17 @@ static void put_preset(volatile uint8_t *p, const arp_config *cfg)
 void arp_follow(unsigned t)
 {
     volatile uint8_t *p = preset_slot(t);
+    /* Changing machines can discard the previous sound's entire slice table.
+       Keep the live track state until an explicit preset overrides it. */
+    if (!p || p[0] != 'A' || p[1] != 'R' || p[2] != 'P' || p[3] != '1')
+        return;
     arp_config cfg;
-    /* Selecting a synth creates DKX1 before any arp is saved. Keep the
-       track settings until an explicit preset (including OFF) overrides them. */
-    if (p && p[0] == 'A' && p[1] == 'R' && p[2] == 'P' && p[3] == '1') {
-        uint8_t *bytes = (uint8_t *)&cfg;
-        for (unsigned i = 0; i < 3; i++)
-            for (unsigned j = 0; j < 8; j++)
-                bytes[8 * i + j] = p[12 + 12 * i + j];
-        if (!valid(&cfg))
-            arp_default(&cfg);
-    } else {
-        arp_copy(&cfg, &fallback[t], sizeof cfg);
-    }
+    uint8_t *bytes = (uint8_t *)&cfg;
+    for (unsigned i = 0; i < 3; i++)
+        for (unsigned j = 0; j < 8; j++)
+            bytes[8 * i + j] = p[12 + 12 * i + j];
+    if (!valid(&cfg))
+        arp_default(&cfg);
     arp_copy(&arp_play[t], &cfg, sizeof cfg);
 }
 
@@ -98,6 +96,7 @@ static void arp_init(const arp_config *stored)
             arp_copy(&fallback[t], &stored[t], sizeof(arp_config));
         else
             arp_default(&fallback[t]);
+        arp_copy(&arp_play[t], &fallback[t], sizeof(arp_config));
     }
     arp_load();
 }

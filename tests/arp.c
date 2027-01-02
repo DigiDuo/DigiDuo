@@ -49,7 +49,7 @@ static void storage(void)
     assert(!vp_arp[0].mode);
     stock[0xa2] = 0;
     arp_follow(0);
-    assert(arp_play[0].mode == ARP_UP);
+    assert(arp_play[0].mode == ARP_OFF);
     /* A synth config follows the preset, not the track. */
     uint8_t *s = stock + 0x450;
     s[0xa2] = 17;
@@ -70,6 +70,66 @@ static void storage(void)
     s[0x140 + 61 * 12 + 1] = 255;
     arp_follow(1);
     assert(arp_play[1].mode == ARP_OFF);
+}
+
+static void select_machine(uint8_t type)
+{
+    uint8_t *sound = kit + 0x34;
+    memset(sound, 0, 0x450);
+    sound[0xa2] = type;
+    if (type >= 16 && type <= 19) {
+        memcpy(sound + 0x140, "DKX1", 4);
+        sound[0x144] = type;
+    }
+}
+
+static void machine_changes(void)
+{
+    /* Six samplers, four synths and XFade. MIDI (5) is not an audio machine. */
+    static const uint8_t types[] = {0, 1, 2, 3, 6, 4, 16, 17, 18, 19, 20};
+    memset(kit, 0, sizeof kit);
+    for (unsigned i = 0; i < sizeof types; i++) {
+        for (unsigned j = 0; j < sizeof types; j++) {
+            if (i == j)
+                continue;
+            select_machine(types[i]);
+            arp_init(0);
+            arp_config expected = vp_arp[0];
+            expected.mode = expected.previous = ARP_DOWN;
+            expected.speed = 7;
+            expected.length = 9;
+            expected.offsets[2] = -7;
+            expected.muted = 0x12;
+            vp_arp[0] = expected;
+            arp_save();
+            select_machine(types[j]);
+            arp_follow(0);
+            assert(!memcmp(&arp_play[0], &expected, sizeof expected));
+            arp_load();
+            assert(!memcmp(&vp_arp[0], &expected, sizeof expected));
+            assert(!arp_play[1].mode);
+            arp_toggle(&vp_arp[0]);
+            arp_save();
+            select_machine(types[i]);
+            arp_load();
+            assert(!vp_arp[0].mode);
+        }
+    }
+    /* Loading a saved sound is distinct from choosing a machine. */
+    select_machine(16);
+    arp_init(0);
+    arp_config preset = vp_arp[0];
+    preset.mode = preset.previous = ARP_UP;
+    put_preset(preset_slot(0), &preset);
+    arp_follow(0);
+    select_machine(20);
+    arp_load();
+    assert(vp_arp[0].mode == ARP_UP);
+    select_machine(19);
+    arp_default(&preset);
+    put_preset(preset_slot(0), &preset);
+    arp_load();
+    assert(!vp_arp[0].mode);
 }
 
 static void note(arp_track *t, uint8_t pitch, int down)
@@ -137,6 +197,7 @@ int main(void)
     assert(arp_delta(&counts[5], 5, -10) == -1);
 
     storage();
+    machine_changes();
     arp_config shortcut = {.mode = ARP_DOWN, .previous = ARP_DOWN};
     arp_toggle(&shortcut);
     assert(!shortcut.mode && shortcut.previous == ARP_DOWN);
