@@ -1,6 +1,6 @@
 // Stock OS Upgrade RPC, following digikit packages/patchkit/src/flash_rpc.rs.
 // Only the complete, pinned release stream may reach the receiver.
-export const osHash = '6a0c8c6576a02fe57159bdc876200c375c395dee70c04a0968444a781ab01ca6';
+export const osHash = '21b5de3c4fa8c8d11ed1b8e45ccb64cab211cdf702d87cc5f84a6c8592ac0fe6';
 export async function digest(data) {
   const hash = await crypto.subtle.digest('SHA-256', data);
   return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('');

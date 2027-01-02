@@ -16,6 +16,7 @@ static uint8_t last_root = 255;
 static unsigned ch_step, ch_slot, ch_track, ch_opening, ch_entry_func;
 static uint64_t ch_keys;
 static dk_key ch_exit;
+static int ch_octave;
 static int8_t ch_turns[9];
 static const uint8_t empty_chord[17] = {0};
 static uint8_t learned[17], ch_copy[17];
@@ -187,6 +188,12 @@ static int32_t ch_key(void *arg, dk_key k, uint32_t flags)
     if (!(flags & DK_UI_KEY_DOWN)) {
         if (k == DK_KEY_FUNC)
             ch_entry_func = 0;
+        if (k == DK_KEY_KEYBOARD && ch_octave) {
+            if (ch_exit == DK_KEY_KEYBOARD)
+                ch_exit = DK_KEY_NONE;
+            ch_octave = 0;
+            return 0;
+        }
         if (k == ch_exit) {
             dk_ui_view_close(ch_page);
             return 0;
@@ -203,8 +210,13 @@ static int32_t ch_key(void *arg, dk_key k, uint32_t flags)
         ch_keys |= bit;
         return 1;
     }
-    if (k == DK_KEY_UP || k == DK_KEY_DOWN)
+    /* Keep both edges with the stock octave handler. Only a standalone
+       KEYBOARD tap should dismiss setup, even if the key repeats. */
+    if (k == DK_KEY_UP || k == DK_KEY_DOWN) {
+        if (ch_exit == DK_KEY_KEYBOARD)
+            ch_octave = 1;
         return 0;
+    }
     if (ch_invert(k)) {
         ch_keys |= bit;
         return 1;
@@ -269,6 +281,7 @@ static void ch_open(void)
     /* Only a fresh FUNC press should show per-track/pattern configuration. */
     ch_entry_func = BYTE(vp_ed_key_down(DK_KEY_FUNC));
     ch_exit = DK_KEY_NONE;
+    ch_octave = 0;
     ch_keys = 0;
     for (unsigned i = 0; i < 9; i++)
         ch_turns[i] = 0;
