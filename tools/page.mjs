@@ -45,12 +45,12 @@ function script(names, constants) {
 }
 
 export function page(manifest, packed, pin, exact) {
-  const download = manifest.editor ? 'DigiDuo-editor.zip' : 'DigiDuo v0.1.3.zip';
+  const download = manifest.editor ? 'DigiDuo-editor.zip' : 'DigiDuo v0.1.4.zip';
   const worker = script(
     ['archive', 'codec', 'syx', 'banks', 'layout', 'display', 'graphics', 'engine', 'worker'],
     { RELEASE: pin },
   );
-  const client = script(['archive', 'parts', 'studio', 'flight', 'merge', 'client'], {
+  const client = script(['archive', 'codec', 'syx', 'presets', 'picker', 'parts', 'studio', 'flight', 'merge', 'client'], {
     INPUTS: manifest.inputs,
     MODELS: models,
     WORKER_HASH: hash(worker),

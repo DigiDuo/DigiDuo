@@ -1,4 +1,4 @@
-# Building and maintaining DigiDuo 0.1.3
+# Building and maintaining DigiDuo 0.1.4
 
 For the standard USB installation, see the [README](README.md).
 

@@ -1,6 +1,20 @@
-# DigiDuo 0.1.3
+# DigiDuo 0.1.4 (local preview)
 
 DigiDuo adds four Digitone II synth machines to the Digitakt II.
+
+## Try the 0.1.4 preview
+
+Open the local `index.html` in desktop Chrome. The public builder still serves 0.1.3.
+
+**Arpeggiator** — On an audio track, press **TRK + KEYBOARD** or choose **Arpeggiator** in DigiDuo settings. Press **YES** to toggle it or **NO** to close. Trigs 1–16 select the track to edit.
+
+- A–D adjust mode, speed, octave range and note length.
+- Left and right select a step. E sets its pitch offset. Down mutes it and up restores it. H sets the pattern length.
+- Hold FUNC and press RECORD, STOP or PLAY to copy, paste or clear the arp.
+
+The four synths store arp settings with compatible DigiDuo presets. Stock audio machines and XFade use settings per track, shared across projects.
+
+**Digitone II presets** — Open **DN2 presets** in the builder and choose your Digitone II OS 1.12 file. Select a preset, match the machine and filter on a spare track, then choose its MIDI channel and press **Send to track**. Save the sound on the Digitakt if you want to keep it. The picker sends compatible LFO settings. Two unsupported LFO routes are disabled. Set arp patterns and performance controls manually. Sounds can differ.
 
 ## What’s new in 0.1.3
 
@@ -22,7 +36,7 @@ DigiDuo adds four Digitone II synth machines to the Digitakt II.
 
 For a first install, start with stock Digitakt II OS 1.17.
 
-1. Open the [firmware builder](https://digiduo.github.io/DigiDuo/) in desktop Chrome.
+1. Open this preview’s local `index.html` in desktop Chrome.
 2. Select your original **Digitakt II OS 1.17** and **Digitone II OS 1.12** files. Click **Merge**. Both files stay in your browser.
 3. Connect your Digitakt II in USB MIDI mode. Close other MIDI apps and click **Install via USB**. Allow MIDI access and press **YES** on the Digitakt II if prompted.
 

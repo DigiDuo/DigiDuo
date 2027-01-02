@@ -1,4 +1,4 @@
-DigiDuo v0.1.3 | Digitakt II OS 1.17
+DigiDuo v0.1.4 | Digitakt II OS 1.17
 Experimental. Back up projects and samples and keep the stock recovery image.
 Keep the generated files private. Use only the matching components in this ZIP.
 The main OS update leaves the bootloader unchanged.
@@ -8,7 +8,7 @@ Firmware SHA-256 @FIRMWARE@
 
 Installation
 ------------
-1. Extract the ZIP. Load DigiDuo Firmware v0.1.3.syx onto your Digitakt II as
+1. Extract the ZIP. Load DigiDuo Firmware v0.1.4.syx onto your Digitakt II as
    usual. Wait for startup. “Core only” is expected on a clean installation.
 2. Open Finish DigiDuo Setup.html in desktop Chrome. Connect your Digitakt II
    in USB MIDI mode, close other MIDI apps and click Finish setup. Allow MIDI
@@ -26,6 +26,15 @@ are in use. The machines reduce their level as more notes sound on the
 same track to leave room for loud chords.
 MIDI channel assignments are project settings and
 are independent of voice allocation. Direct Jump and Tune Snap are included.
+
+Arpeggiator
+-----------
+On any audio track, press TRK + KEYBOARD. YES toggles the arp. NO closes it.
+Select a track with TRIG 1–16. A–D set mode, speed, range and note length.
+LEFT and RIGHT select a step. E changes pitch. DOWN mutes and UP restores
+the step. H sets the pattern length. FUNC + RECORD copies the arp,
+FUNC + STOP pastes it and FUNC + PLAY clears it.
+Stock audio machines and XFade share per-track arp settings across projects.
 
 @EDITOR@XFADE
 -----

@@ -1,3 +1,4 @@
+import { presetPicker } from './picker.mjs';
 import { mergeScene } from './merge.mjs';
 import { identify, selectedFile, sha256 } from './archive.mjs';
 
@@ -29,6 +30,7 @@ const slots = [...document.querySelectorAll('.card')].map((node, i) => ({
   busy: false,
   data: null,
 }));
+const resetPresets = presetPicker(() => slots[1].data, INPUTS);
 const enabled = !!(
   window.isSecureContext &&
   window.crypto?.subtle &&
@@ -98,6 +100,7 @@ function show() {
   primary.disabled = !enabled || count !== 2 || !animationReady || !!job;
   save.hidden = !done;
   byId('usb').hidden = !done || !window.DigiDuoUSB;
+  byId('presets-open').hidden = !!job;
   byId('restore').hidden = !!job || !window.DigiDuoUSB;
   cancel.hidden = byId('processing').hidden = !job;
   byId('reset').hidden = !done;
@@ -112,6 +115,7 @@ function forgetZip() {
 }
 
 function clearSlot(slot) {
+  if (slot.i === 1) resetPresets();
   slot.revision++;
   slot.busy = false;
   slot.data = null;

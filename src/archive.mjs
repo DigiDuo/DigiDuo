@@ -18,7 +18,7 @@ export function zip(entries) {
   const files = entries.map(({ name, data }) => {
     if (
       names.has(name) ||
-      (name !== '.nojekyll' && name !== 'DigiDuo Firmware v0.1.3.syx' && name !== 'Finish DigiDuo Setup.html' && !name.split('/').every((p) => /^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(p)))
+      (name !== '.nojekyll' && name !== 'DigiDuo Firmware v0.1.4.syx' && name !== 'Finish DigiDuo Setup.html' && !name.split('/').every((p) => /^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(p)))
     ) {
       throw Error('Invalid output name');
     }

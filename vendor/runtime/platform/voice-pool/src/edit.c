@@ -396,14 +396,12 @@ static uint8_t g_filt[0x140] __attribute__((aligned(4)));
 static uint8_t g_filt_made;
 static int32_t g_acc[10];
 
-static void turn(void *arg, uint32_t knob, int32_t count)
+static int32_t filtered_delta(uint32_t knob, int32_t count)
 {
-    (void)arg;
     const uint8_t *vc = (const uint8_t *)vp_ed_value_class(CODE_VEL);
-    int func = BYTE(vp_ed_key_down(DK_KEY_FUNC)) != 0;
     int32_t d;
     if (knob > 9 || !vc)
-        return;
+        return 0;
     if (!g_filt_made) {
         vp_ed_filter_ctor(g_filt);
         g_filt_made = 1;
@@ -414,6 +412,16 @@ static void turn(void *arg, uint32_t knob, int32_t count)
     g_acc[knob] += d;
     d = g_acc[knob] / UNIT;
     g_acc[knob] -= d * UNIT;
+    return d;
+}
+
+#include "arp-view.h"
+
+static void turn(void *arg, uint32_t knob, int32_t count)
+{
+    (void)arg;
+    int func = BYTE(vp_ed_key_down(DK_KEY_FUNC)) != 0;
+    int32_t d = filtered_delta(knob, count);
     if (!d)
         return;
     if (knob == 9)
@@ -466,7 +474,13 @@ static void ed_poll(void)
     if (g_view) {
         if (vp_ed_held_step(ui) != g_step)
             dk_ui_view_close(g_view);
-    } else if (kb && !g_kb && ui && BYTE(vp_ed_grid_rec(ui))) {
+    } else if (!arp_view && kb && !g_kb && ui && BYTE(vp_ed_key_down(DK_KEY_TRK))) {
+        vp_arp_open(16);
+        if (arp_view) {
+            arp_down |= (uint64_t)1 << DK_KEY_KEYBOARD;
+            ((uint8_t *)ui)[UI_KB_HELD] = 0;
+        }
+    } else if (!arp_view && kb && !g_kb && ui && BYTE(vp_ed_grid_rec(ui))) {
         int32_t s = vp_ed_held_step(ui);
         if (s >= 0)
             ed_open(ui, s);

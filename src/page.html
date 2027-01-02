@@ -79,8 +79,29 @@
     </section>
   </main>
   <footer class="wrap">
-    <nav><button id="restore" hidden>Restore stock OS</button><button data-open="guide">Build guide</button><button data-open="about">About</button><a href="mailto:digiduo_firmware@proton.me">Feedback</a><a href="https://github.com/DigiDuo/DigiDuo" target="_blank" rel="noopener noreferrer">DigiDuo source</a></nav>
+    <nav><button id="presets-open">DN2 presets</button><button id="restore" hidden>Restore stock OS</button><button data-open="guide">Build guide</button><button data-open="about">About</button><a href="mailto:digiduo_firmware@proton.me">Feedback</a><a href="https://github.com/DigiDuo/DigiDuo" target="_blank" rel="noopener noreferrer">DigiDuo source</a></nav>
   </footer>
+  <dialog id="presets" aria-labelledby="presets-title">
+    <div class="dhead"><h2 id="presets-title">Digitone II presets</h2>@@CLOSE@@</div>
+    <div class="dbody">
+      <label id="preset-source">Choose Digitone II OS 1.12 to read its 427 presets locally.
+        <input type="file" accept=".syx,.zip" id="preset-file">
+      </label>
+      <div id="preset-bank" hidden>
+        <label>Machine<select id="preset-machine"></select></label>
+        <label>Preset<select id="preset-name"></select></label>
+        <label>Track MIDI channel<select id="preset-channel"></select></label>
+        <p id="preset-instructions"></p>
+        <p>Replaces SRC, filter, amp, send and LFO values. Filter type, performance assignments and arpeggiator settings stay unchanged. Sounds may differ.</p>
+        <details id="preset-arp" hidden><summary>Set the arp manually</summary><p></p></details>
+        <div class="links">
+          <button id="preset-send" class="primary">Send to track</button>
+          <button id="preset-play" class="under">Play test note</button>
+        </div>
+      </div>
+      <p id="preset-status" role="status"></p>
+    </div>
+  </dialog>
   <dialog id="installer" aria-labelledby="usb-title">
     <div class="dhead"><h2 id="usb-title">Install via USB</h2>@@CLOSE@@</div>
     <div class="dbody">
@@ -111,7 +132,7 @@
   <dialog id="about" aria-labelledby="about-title">
     <div class="dhead"><h2 id="about-title">About DigiDuo</h2>@@CLOSE@@</div>
     <div class="dbody">
-      <p>DigiDuo is an independent firmware modification derived from digikit. Earlier builds were tested on Digitakt II hardware. Version 0.1.3 is experimental. DigiDuo is not affiliated with Elektron or the digikit team.</p>
+      <p>DigiDuo is an independent firmware modification derived from digikit. Earlier builds were tested on Digitakt II hardware. Version 0.1.4 is experimental. DigiDuo is not affiliated with Elektron or the digikit team.</p>
       <p>Firmware stays in your browser. No analytics or uploads.</p>
       <details id="included">
         <summary><svg class="icon" aria-hidden="true"><use href="#chip"/></svg>What’s included<svg class="icon plus" aria-hidden="true"><use href="#plus"/></svg></summary>

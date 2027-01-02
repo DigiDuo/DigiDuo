@@ -129,6 +129,15 @@ aside { margin-bottom: 18px; }
 #stock-input { width: 100%; max-width: 100%; margin-bottom: 16px; }
 #stock-only { margin-top: 14px; }
 #about pre { white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; font: 13px/1.55 monospace; }
+#presets .dbody { font-size: 16px; line-height: 1.45; }
+#presets label { display: block; margin-bottom: 14px; }
+#presets select, #preset-file {
+  display: block; width: 100%; margin-top: 5px; font: inherit; color: inherit;
+  padding: 9px; border: 1px solid var(--line); background: var(--paper); border-radius: 6px;
+}
+#presets .links { margin-top: 20px; }
+#presets #preset-status { margin: 16px 0 0; color: var(--accent-light); }
+#presets #preset-status:empty { margin: 0; }
 #installer { width: min(460px, 94%); }
 #installer .close:disabled { visibility: hidden; }
 #installer .dbody { line-height: 1.5; }

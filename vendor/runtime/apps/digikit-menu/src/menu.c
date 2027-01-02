@@ -753,7 +753,7 @@ static void snap_pick(void *ctx, int32_t value)
 int32_t DK_VOICES[16];
 static uint32_t
     g_voices_ctl; /* voice_pool_info word 0: the module's switch, ctl(track, count); 0 without the module */
-static int g_voices_read;
+static int g_voices_read, g_arp;
 static dk_ui_menu *g_voices;
 #ifndef DK_CALL_VOICES
 #define DK_CALL_VOICES(a, k, v) ((uint32_t (*)(uint32_t, uint32_t))(uintptr_t)(a))((k), (v))
@@ -769,6 +769,12 @@ static void voices_load(void)
     if (!info || info[0] == 0 || info[1] < 1u)
         return;
     g_voices_ctl = info[0];
+    g_arp = info[1] >= 2;
+    if (g_arp) {
+        static uint16_t config[16 * 12]; /* 16 ARP1 records, 24 bytes each */
+        int loaded = dk_app_settings_get("voice/arp1", (uint8_t *)config, sizeof config);
+        DK_CALL_VOICES(g_voices_ctl, 81, loaded == sizeof config ? (uint32_t)(uintptr_t)config : 0);
+    }
     /* The allocation prototype starts from DYN. Only restore a valid complete plan. */
     uint8_t v[16] = {0};
     uint32_t sum = 0;
@@ -838,6 +844,13 @@ static void fill_voices(dk_ui_menu *m, void *ctx)
     }
 }
 
+static void open_arp(void *ctx, int32_t arg)
+{
+    (void)ctx;
+    (void)arg;
+    DK_CALL_VOICES(g_voices_ctl, 80, 0);
+}
+
 static void fill_main(dk_ui_menu *m, void *ctx)
 {
     (void)ctx;
@@ -871,6 +884,8 @@ static void fill_main(dk_ui_menu *m, void *ctx)
     }
     if (g_voices_ctl && g_voices)
         dk_ui_menu_add_submenu(m, "VOICES", g_voices);
+    if (g_arp)
+        dk_ui_menu_add_action(m, "ARPEGGIATOR", open_arp, 0, 0);
 }
 
 /* ---- ABOUT ----------------------------------------------------------------------------------------------------------- */
@@ -898,7 +913,7 @@ static void fill_about(dk_ui_menu *m, void *ctx)
     /* the per-module TRACE tag reads the scan of the store: scan once when MODULES has not (a later scan of MODULES resets its ticks, so not again here) */
     if (STORE == 0)
         scan_store();
-    arow(m, "DIGIDUO v0.1.3");
+    arow(m, "DIGIDUO v0.1.4");
     arow(m, "Modified build");
     arow(m, "2026-12-29");
     arow(m, "Derived from");

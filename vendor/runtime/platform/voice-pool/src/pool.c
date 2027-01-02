@@ -16,6 +16,7 @@
 #include "pool.h"
 
 #pragma GCC optimize("no-jump-tables", "no-tree-loop-distribute-patterns")
+#include "arp.h"
 
 /* Anchors (module.toml [object.externs]). */
 extern volatile uint8_t vp_frame_buf[];   /* cf.voice.value.frame: the frame of the next block */
@@ -137,7 +138,7 @@ static tnote g_tn
 uint8_t vp_voices
     [16] = {[0 ... 15] = VP_DYN};
 static voice g_v[16];
-static event g_q[NQ];
+static event g_q[NQ + 16]; /* one generated arp note per track */
 static uint32_t g_nq;
 static uint32_t g_now;
 static uint8_t g_init;
@@ -348,7 +349,8 @@ void vp_note_on(uint32_t track, const uint8_t *entry, uint8_t *ev)
     /* The other notes of a sequencer trig are the next entries of its list (notes.h), read in vp_frame (the same interrupt: the list cannot
        change in between). Only for a pool track: a stock track plays NOT1 alone. */
     int32_t idx = *(const int32_t *)(ev + 0x20);
-    if (vp_poly(track) && idx >= 0 && idx < NL_ENTRIES) {
+    arp_follow(track);
+    if ((vp_poly(track) || arp_play[track].mode) && idx >= 0 && idx < NL_ENTRIES) {
         e->idx = (int16_t)idx;
         e->pool = *(const uint8_t *const *)(ev + 0x1c);
         e->tdat = *(const uint8_t *const *)(ev + 0x2c);
@@ -530,6 +532,60 @@ static uint16_t remap(uint16_t mask, int gate)
     return out;
 }
 
+static arp_track arp[16];
+
+/* Capture key changes before allocation. Generated steps use the existing
+   allocation, fades and per-note lengths, without re-entering the input queue. */
+static uint16_t arp_events(int32_t ticks, uint16_t triggers, uint16_t releases)
+{
+    uint16_t mask = 0;
+    for (unsigned t = 0; t < 16; t++) {
+        if (!arp_play[t].mode || releases == 0xffff) {
+            arp[t].count = 0;
+            continue;
+        }
+        mask |= (uint16_t)(1u << t);
+        arp_advance(&arp[t], ticks, releases >> t & 1);
+    }
+    if (!mask)
+        return 0;
+    for (unsigned i = 0; i < g_nq; i++) {
+        event *e = &g_q[i];
+        unsigned t = e->track;
+        if (!(mask >> t & 1))
+            continue;
+        if (e->kind == 2) {
+            arp_key_event(&arp[t], &(arp_key){.key = e->note, .live = e->live}, 0);
+            continue; /* let the allocator release any pre-arp voice too */
+        }
+        e->kind = 0;
+        if (!(triggers >> t & 1))
+            continue;
+        unsigned n = trig_notes(e, g_tn);
+        for (unsigned j = 0; j < n; j++) {
+            int pitch = (e->pitch >> 16) + g_tn[j].d;
+            arp_key key = {g_tn[j].acd, g_tn[j].vel, (int8_t)(e->note + g_tn[j].d),
+                           (uint8_t)(pitch < 0 ? 0 : pitch > 127 ? 127 : pitch), e->live};
+            arp_key_event(&arp[t], &key, 1);
+        }
+    }
+    for (unsigned t = 0; t < 16; t++) {
+        arp_key next;
+        if (!(mask >> t & 1) || !arp_next(&arp[t], &arp_play[t], &next))
+            continue;
+        event *e = &g_q[g_nq++];
+        e->kind = 3;
+        e->track = (uint8_t)t;
+        e->live = next.live;
+        e->note = next.key;
+        e->pitch = (int32_t)next.pitch << 16;
+        e->vel = next.velocity;
+        e->flags = FLAG_SAMPLE | FLAG_FILTER;
+        e->acd = next.left;
+        e->idx = -1;
+    }
+    return mask;
+}
 
 void vp_frame(void)
 {
@@ -560,9 +616,18 @@ void vp_frame(void)
     static uint16_t previous_steals, rising;
     uint16_t steals = 0;
 
+    uint16_t arping = arp_events(q, T, R);
     /* Lengths of the notes that are not the latest of their track (the stock counters release the latest), and the fades. */
     for (uint32_t k = 0; k < 16; k++) {
         voice *v = &g_v[k];
+        if (v->own == 2 && !arp[v->owner].count && active(v)) {
+            if (v->pend)
+                v->prel = 1;
+            else {
+                rel |= (uint16_t)(1u << k);
+                frel |= (uint16_t)(1u << k);
+            }
+        }
         if (v->pend) {
             if (--v->pend == 0) { /* the fade is over: the pending note starts */
                 uint8_t own = v->own;
@@ -617,7 +682,7 @@ void vp_frame(void)
             }
             continue;
         }
-        if (!(T >> t & 1)) /* the stock frame has no trig for it (a muted track) */
+        if (e->kind == 0 || (e->kind != 3 && !(T >> t & 1))) /* the stock frame has no trig for it (a muted track) */
             continue;
         if (!(noted >> t &
               1)) { /* the track's first note-on of the block: its older notes freeze their pitch */
@@ -626,7 +691,7 @@ void vp_frame(void)
                 if (g_v[k].owner == t)
                     g_v[k].cur = 0;
         }
-        uint32_t hk = e->acd <= 0 ? held_key(t, e->note) : 16;
+        uint32_t hk = e->kind != 3 && e->acd <= 0 ? held_key(t, e->note) : 16;
         if (hk !=
             16) { /* a held key's note-on: its voice is the track's latest note again, nothing starts */
                 g_v[hk].cur = 1;
@@ -637,11 +702,28 @@ void vp_frame(void)
         int32_t base = e->pitch >> 16;
         tnote *tn = g_tn;
         uint32_t nn = trig_notes(e, tn);
+        if (e->kind == 3)
+            tn[0].own = 2; /* synthetic gate, even on a one-voice track */
         for (uint32_t c = 0; c < nn; c++) {
             int8_t nt = (int8_t)(e->note + tn[c].d);
             int32_t pn = base + tn[c].d;
             pn = pn < 0 ? 0 : pn > 127 ? 127 : pn;
-            uint32_t k = pick(t, taken);
+            uint32_t k = 16;
+            if (e->kind == 3) {
+                /* DN2 retriggers a held pitch instead of stacking copies. */
+                for (unsigned j = 0; j < 16; j++)
+                    if (g_v[j].owner == t && g_v[j].own == 2 && g_v[j].gate &&
+                        g_v[j].pn == pn && !(taken >> j & 1)) {
+                        k = j;
+                        break;
+                    }
+            }
+            if (k == 16)
+                k = pick(t, taken);
+            if (k < 16 && e->kind == 3) {
+                rel &= (uint16_t)~(1u << k);
+                frel &= (uint16_t)~(1u << k);
+            }
             if (k ==
                 16) { /* over the track's VOICES within one trig, or a DYN track with no unreserved slot */
                 vp_stats[3]++;
@@ -716,9 +798,9 @@ void vp_frame(void)
         if (!v->n1)
             off |= b;
     }
-    ftrig |= remap((uint16_t)(F & ~noted), 0);
+    ftrig |= remap((uint16_t)(F & ~(noted | arping)), 0);
     frel |= remap(FR, 1);
-    uint16_t evt1 = remap(M, 0);
+    uint16_t evt1 = remap((M & ~arping) | (noted & arping), 0);
     for (uint32_t k = 0; k < 16; k++) {
         voice *v = &g_v[k];
         if (rel >> k & 1)
@@ -751,7 +833,7 @@ void vp_frame(void)
     }
 
     /* Is the frame the stock one? Every slot holds its own track's latest note and no fade runs. */
-    uint32_t stock = !(steals | previous_steals | rising);
+    uint32_t stock = !(steals | previous_steals | rising | (arping & (T | R | F | M)));
     /* Five DigiDuo machine types occupy slots 16..20. Count each track separately,
        including audible releases. Stock tracks keep their own gain.
        Q14 targets follow roughly 1/sqrt(notes), with reserve for loud attacks.
@@ -784,7 +866,8 @@ void vp_frame(void)
 
     for (uint32_t k = 0; k < 16 && stock; k++) {
         const voice *v = &g_v[k];
-        if (v->owner != k || v->pend || (!v->cur && active(v)) ||
+        if (v->owner != k || v->pend || (v->own == 2 && (v->gate || (rel >> k & 1))) ||
+            (!v->cur && active(v)) ||
             (v->used && vp_analog[v->owner]))
             stock = 0;
     }
