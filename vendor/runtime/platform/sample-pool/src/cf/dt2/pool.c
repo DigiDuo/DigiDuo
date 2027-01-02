@@ -152,6 +152,17 @@ static i32 read_peaks(Req *r)
     return first == frames ? 0 : DKPOOL_E_READ;
 }
 
+/* DigiDuo's internal synthesis banks never display a pool waveform.
+   Skip the second full PCM read on boot and each project reload. */
+static int is_bank(const u8 *path, const char *name)
+{
+    while (*name && *path == (u8)*name) {
+        path++;
+        name++;
+    }
+    return !*name && !*path;
+}
+
 /* The load job, in the worker task. */
 static void run_load(Req *r)
 {
@@ -195,7 +206,9 @@ static void run_load(Req *r)
         r->out->token = r->token;
         /* Overview IO is optional: playback keeps the valid stock block even
            when the second source read fails. A new token gets one new attempt. */
-        peak_ready[SP_SLOTS - 1u - r->slot] = read_peaks(r) == 0;
+        peak_ready[SP_SLOTS - 1u - r->slot] =
+            !is_bank(r->path, "/TKT/DN2-OSCILLATORS") &&
+            !is_bank(r->path, "/TKT/FM-DRUM-TRANSIENTS") && read_peaks(r) == 0;
     } else {
         dk_fw_samples_slot_release(r->slot); /* a block we cannot describe is of no use */
     }

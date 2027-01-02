@@ -100,25 +100,25 @@ fn reuse_requires_the_same_track_machine_tempo_and_exact_parameter_inputs() {
     let mut g = Glide::new();
     let mut slab = [0; SLAB_WORDS];
     let mut stock = [0; STOCK_WORDS];
-    assert!(!g.reuse(0, 16, 14400, &slab, &stock));
-    assert!(g.reuse(0, 16, 14400, &slab, &stock));
-    assert!(!g.reuse(1, 16, 14400, &slab, &stock));
+    assert_eq!(g.refresh(0, 16, 14400, &slab, &stock), Refresh::Full);
+    assert_eq!(g.refresh(0, 16, 14400, &slab, &stock), Refresh::None);
+    assert_eq!(g.refresh(1, 16, 14400, &slab, &stock), Refresh::Full);
     for x in 0..SLAB_WORDS {
         slab[x] = 0x1234;
-        assert!(!g.reuse(0, 16, 14400, &slab, &stock));
-        assert!(g.reuse(0, 16, 14400, &slab, &stock));
+        assert_eq!(g.refresh(0, 16, 14400, &slab, &stock), Refresh::Full);
+        assert_eq!(g.refresh(0, 16, 14400, &slab, &stock), Refresh::None);
     }
     for x in 0..STOCK_WORDS {
         stock[x] = 0xffff;
-        assert!(!g.reuse(0, 16, 14400, &slab, &stock));
+        assert_eq!(g.refresh(0, 16, 14400, &slab, &stock), Refresh::Stock);
     }
-    assert!(!g.reuse(0, 16, 10800, &slab, &stock));
-    assert!(!g.reuse(0, 17, 10800, &slab, &stock));
+    assert_eq!(g.refresh(0, 16, 10800, &slab, &stock), Refresh::Full);
+    assert_eq!(g.refresh(0, 17, 10800, &slab, &stock), Refresh::Full);
     g.invalidate(0);
-    assert!(!g.reuse(0, 17, 10800, &slab, &stock));
-    assert!(g.reuse(0, 17, 10800, &slab, &stock));
+    assert_eq!(g.refresh(0, 17, 10800, &slab, &stock), Refresh::Full);
+    assert_eq!(g.refresh(0, 17, 10800, &slab, &stock), Refresh::None);
     g.jump(0, 0, 0x1240);
-    assert!(!g.reuse(0, 17, 10800, &slab, &stock));
+    assert_eq!(g.refresh(0, 17, 10800, &slab, &stock), Refresh::Full);
 }
 
 #[test]
@@ -131,7 +131,7 @@ fn reuse_never_truncates_a_glide_even_after_the_rounded_value_settles() {
         let slab = [target as u16; SLAB_WORDS];
         for _ in 0..1200 {
             let next = smooth(expected, target);
-            if g.reuse(3, 16, 14400, &slab, &[0; STOCK_WORDS]) {
+            if g.refresh(3, 16, 14400, &slab, &[0; STOCK_WORDS]) == Refresh::None {
                 assert_eq!(next, expected);
                 hits += 1;
             } else {

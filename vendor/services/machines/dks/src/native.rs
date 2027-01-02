@@ -205,7 +205,8 @@ impl Stock for FwStock {
 
 /// One UI task delivers turns and draws. Consume the last control once,
 /// leaving the stock edit path and its parameter-lock handling untouched.
-static mut TURN: u32 = 0;
+// A redraw may arrive after the user has already changed tracks or pages.
+static mut TURN: Option<(u32, u32, u32)> = None;
 
 /// The frame the content's draw callback reads, on a word boundary.
 #[repr(C, align(4))]
@@ -232,7 +233,9 @@ unsafe extern "C" fn canvas_fill(x0: i32, y0: i32, x1: i32, y1: i32, color: i32)
 }
 
 /// The callbacks of a module's page: `draw(arg, frame)` and `event(arg, event)`, or without `arg` for a page that has none.
-struct FwContent;
+struct FwContent {
+    page_index: u32,
+}
 impl Content<FwSurface> for FwContent {
     fn draw(&mut self, page: &NativePage, frame: &Frame, canvas: &mut Canvas<'_, FwSurface>) {
         let mut bytes = FrameBytes(
@@ -247,8 +250,12 @@ impl Content<FwSurface> for FwContent {
         bytes.0[4..8].copy_from_slice(&(core::mem::size_of::<FrameBytes>() as u32).to_be_bytes());
         unsafe {
             if page.knob_overlay() {
-                bytes.2 = TURN;
-                TURN = 0;
+                if let Some((track, index, knob)) = TURN {
+                    if track == frame.track() && index == self.page_index {
+                        bytes.2 = knob;
+                    }
+                    TURN = None;
+                }
                 bytes.1 = (*addr_of!(BITMAP)).pixels();
             }
             CURRENT = canvas as *mut Canvas<'_, FwSurface> as *mut c_void;
@@ -333,7 +340,7 @@ pub unsafe extern "C" fn dks_native_draw(view: *const u8, canvas: *mut u8) -> u3
         &mut FwSurface { vptr },
         &mut FwStock { canvas },
         &mut *addr_of_mut!(CLIPPED),
-        &mut FwContent,
+        &mut FwContent { page_index: v.page_index() },
     ) as u32
 }
 
@@ -350,7 +357,7 @@ pub unsafe extern "C" fn dks_native_overlay(view: *const u8, canvas: *mut u8) {
         &mut FwSurface { vptr },
         &mut FwStock { canvas },
         &mut *addr_of_mut!(CLIPPED),
-        &mut FwContent,
+        &mut FwContent { page_index: v.page_index() },
     );
 }
 
@@ -392,6 +399,30 @@ fn binding(index: u32, ty: i32, encoder: u32, knobs_only: bool) -> i32 {
     })
 }
 
+// The panel batches encoder deltas. A final batch can reach SRC after
+// TRK goes down to select another track. Keep that encoder local for
+// one batch (40 ms at 1500 blocks/s), without delaying the edit.
+// The UI task decides once per turn, before stock walks the track mask.
+#[cfg(target_arch = "m68k")]
+static mut LOCAL_TRACK: u32 = u32::MAX;
+
+#[cfg(target_arch = "m68k")]
+unsafe fn route_turn(view: *const u8, control: u32, ty: i32) {
+    extern "C" { fn dk_time_blocks() -> u32; }
+    static mut LAST: [u32; 8] = [0; 8];
+    LOCAL_TRACK = u32::MAX;
+    if !(16..=19).contains(&ty) || !(1..=8).contains(&control) {
+        return;
+    }
+    let now = dk_time_blocks();
+    let last = &mut LAST[control as usize - 1];
+    if dkfw::input::key_down(16) == 0 {
+        *last = now;
+    } else if *last != 0 && now.wrapping_sub(*last) < 60 {
+        LOCAL_TRACK = crate::fw::view_track(word(view, VIEW_TRACK_REF) as usize);
+    }
+}
+
 /// Control All edits the kit even while a sound lock plays. Use the target
 /// track's own binding at the visible page and encoder. The stock caller
 /// still handles the track mask, range, undo and parameter write.
@@ -401,6 +432,7 @@ pub unsafe extern "C" fn dks_control_all(view: *const u8, track: u32, encoder: u
     if encoder >= 8 {
         return -1;
     }
+    if LOCAL_TRACK != u32::MAX && LOCAL_TRACK != track { return 0; }
     let Some(ty) = crate::ext::kit_type(track) else {
         return -1;
     };
@@ -464,6 +496,8 @@ pub unsafe fn turn(view: *const u8, ev: *const u8) -> u32 {
     // descriptor onto the UI stack for each live-recorded turn.
     let Some((index, ty)) = target_of(view) else { return 0 };
     let control = word(ev, EV_CONTROL);
+    #[cfg(target_arch = "m68k")]
+    route_turn(view, control, ty);
     let code = binding(index, ty, control.wrapping_sub(1), true);
     if code >= 0 {
         // FM Tone SRC 1 F–H use the full encoder movement with their
@@ -474,7 +508,11 @@ pub unsafe fn turn(view: *const u8, ev: *const u8) -> u32 {
             let slower = d / 2 + d % 2;
             core::ptr::write_volatile(ev.add(EV_DELTA).cast_mut().cast::<i32>(), slower);
         }
-        TURN = control;
+        TURN = if code > 0 {
+            Some((crate::fw::view_track(word(view, VIEW_TRACK_REF) as usize), index, control))
+        } else {
+            None
+        };
         return (code == 0) as u32;
     }
     let Some((v, Some(page))) = fw_page(view) else {
@@ -486,9 +524,9 @@ pub unsafe fn turn(view: *const u8, ev: *const u8) -> u32 {
         coarse: *ev.add(EV_COARSE) != 0,
     };
     TURN = if page.knob_overlay() {
-        event.control
+        Some((v.track(), index, event.control))
     } else {
-        0
+        None
     };
-    turn_page(&page, &v, &event, &mut FwContent)
+    turn_page(&page, &v, &event, &mut FwContent { page_index: index })
 }

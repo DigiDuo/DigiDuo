@@ -3026,6 +3026,7 @@ services/machines/tests/contract.rs
 services/machines/tests/file.rs
 services/machines/tests/fm_rows.rs
 services/machines/tests/guard.rs
+services/machines/tests/lock_replay.rs
 services/machines/tests/records.rs
 services/machines/tests/state.rs
 services/project/Cargo.toml

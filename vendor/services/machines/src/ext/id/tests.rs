@@ -34,3 +34,11 @@ fn the_first_rows_take_174s_ids() {
     assert_eq!(ID[23], 116);
     assert_eq!(&ID[24..32], &[79, 82, 84, 85, 88, 91, 93, 94]);
 }
+
+#[test]
+fn every_storage_byte_matches_the_original_lookup() {
+    for id in 0..=u8::MAX {
+        let expected = ID.iter().position(|&i| i == id).map(|e| FIRST + e as u32);
+        assert_eq!(index_of(id), expected);
+    }
+}

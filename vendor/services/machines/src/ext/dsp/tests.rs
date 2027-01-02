@@ -56,3 +56,32 @@ fn a_map_without_the_tempo_flag_sends_its_count_only() {
     assert_eq!(out.track(15).1, 44, "the halfwords and the type word");
     assert_eq!(out.track(15).0[44], 0);
 }
+
+#[test]
+fn moving_stock_parameters_match_full_fill_without_touching_other_tracks() {
+    let map = dsp_body(
+        7,
+        DSP_TEMPO,
+        &[SRC_CENTRE, 1, SRC_STOCK | 26, 0, SRC_STOCK | 34],
+    );
+    let mut out = Out::new_for_test();
+    let mut reference = Out::new_for_test();
+    unsafe {
+        for track in 0..2 {
+            out.fill(track, 17, map.as_ptr(), |_| 257, |_| 0, 14400);
+        }
+        let frozen = out.val[1];
+        for j in 0..71 {
+            out.val[0][HALFWORDS - 1] = 0;
+            let stock = |index| if index == j { 12345 } else { 0 };
+            out.refresh_stock(0, map.as_ptr(), stock);
+            reference.fill(0, 17, map.as_ptr(), |_| 257, stock, 14400);
+            assert_eq!(&out.val[0][..46], &reference.val[0][..46]);
+            assert_eq!(out.val[1], frozen);
+            assert_eq!(
+                out.val[0][HALFWORDS - 1] != 0,
+                matches!(j, 26 | 27 | 34 | 35)
+            );
+        }
+    }
+}

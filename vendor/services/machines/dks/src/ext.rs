@@ -3,7 +3,7 @@
 //! extended rows, or an index past its rows, reads 0 and writes nothing, as the stock bound did.
 use dkrt_svc_machines::ext::dsp;
 use dkrt_svc_machines::ext::event::Event;
-use dkrt_svc_machines::ext::glide::glide;
+use dkrt_svc_machines::ext::glide::{glide, Refresh};
 use dkrt_svc_machines::ext::id;
 use dkrt_svc_machines::ext::lanes::{Lanes, STEPS, TRACKS};
 use dkrt_svc_machines::ext::live::live;
@@ -231,7 +231,7 @@ pub unsafe extern "C" fn dks_ext_block(block: *const u8, tempo: u32) {
         }
         // once a track: the slab's header, the rows held by a lock or a turn, whether anything modulates (finding 186 §3: the pass was about 9,900
         // instructions a block for one FM track)
-        let stored = slab.holds(ty);
+        let stock = |j: u32| core::ptr::read_volatile(words.add(2 * j as usize) as *const i16) as i32;
         let live = live();
         let moving = modulation().active(t);
         let glide = glide();
@@ -239,18 +239,25 @@ pub unsafe extern "C" fn dks_ext_block(block: *const u8, tempo: u32) {
         // this track's modulated mirror. Never skip an active glide or LFO.
         if live.take_changed(t) || moving {
             glide.invalidate(t);
-        } else if glide.reuse(
-            t,
-            ty,
-            tempo,
-            &*sound.add(dkrt_svc_machines::ext::slab::OFFSET).cast(),
-            &*words.cast(),
-        ) {
-            continue;
+        } else {
+            match glide.refresh(
+                t,
+                ty,
+                tempo,
+                &*sound.add(dkrt_svc_machines::ext::slab::OFFSET).cast(),
+                &*words.cast(),
+            ) {
+                Refresh::None => continue,
+                Refresh::Stock => {
+                    out.refresh_stock(t, map, stock);
+                    continue;
+                }
+                Refresh::Full => {}
+            }
         }
+        let stored = slab.holds(ty);
         // A temporary turn can last across many trigs. Its value
         // stays in the mirror after the glide reaches its fixed point.
-        let held = live.mask(t);
         out.fill(
             t,
             ty,
@@ -260,8 +267,8 @@ pub unsafe extern "C" fn dks_ext_block(block: *const u8, tempo: u32) {
                 let Some(row) = rows.get(e) else {
                     return 0;
                 };
-                let base = if held >> e & 1 != 0 {
-                    live.value(t, e)
+                let base = if let Some(v) = live.held(t as u32, e) {
+                    v
                 } else if stored {
                     slab.stored(e)
                 } else {
@@ -275,7 +282,7 @@ pub unsafe extern "C" fn dks_ext_block(block: *const u8, tempo: u32) {
                     glided
                 }
             },
-            |j| core::ptr::read_volatile(words.add(2 * j as usize) as *const i16) as i32,
+            stock,
             tempo,
         );
     }
@@ -421,24 +428,32 @@ pub unsafe extern "C" fn dks_lock_apply(track: u32, event: *mut u8) -> u32 {
     };
     let live = live();
     let glide = glide();
-    // the step's extended locks as the lanes hold them now when the event's source is known, else the event's copy
-    let fresh = (*core::ptr::addr_of!(EVENT_SOURCE))
-        .get(track as usize)
+    // Unlocked steps skip collection and may reuse this event address.
+    // Consume the source once and refresh the event's own copy: vector
+    // 191 can apply that same event twice before returning it to the pool.
+    let fresh = (*core::ptr::addr_of_mut!(EVENT_SOURCE))
+        .get_mut(track as usize)
         .filter(|s| s.0 == event as usize)
-        .and_then(|&(_, block, step)| Some((Lanes::of_block(block as *mut u8)?, step)));
+        .and_then(|src| {
+            let (_, block, step) = core::mem::take(src);
+            Some((Lanes::of_block(block as *mut u8)?, step))
+        });
     let mut hold = |x: u32, v: i32| {
         live.hold(track, x, v);
         // the stock applier writes the locked rows' accumulators: a lock does not glide in (finding 186 §3)
         glide.jump(track as usize, x.wrapping_sub(FIRST) as usize, v);
     };
-    if let Some((l, step)) = &fresh {
-        l.each_at(track, *step, &mut hold);
+    if let Some((l, step)) = fresh {
+        let stock = ev.split(|_, _| {});
+        ev.set_count(stock);
+        l.each_at(track, step, |x, v| {
+            ev.append(x, v);
+            hold(x, v);
+        });
+        stock as u32
+    } else {
+        ev.split(hold) as u32
     }
-    ev.split(|x, v| {
-        if fresh.is_none() {
-            hold(x, v)
-        }
-    }) as u32
 }
 
 /// After the stock restore `0x400d9210(track, mirror, sound)` of a new trig: the track's extended rows take `sound`'s values again, and the glide of every row of

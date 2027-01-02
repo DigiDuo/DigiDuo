@@ -25,9 +25,24 @@ pub fn of_index(x: u32) -> Option<u8> {
     ID.get(e).copied()
 }
 
+// The project loader calls this for each lock lane and modulation slot,
+// including empty ones. Derive the inverse once at compile time.
+const MIRROR: [u8; MAX] = {
+    let mut inverse = [0; MAX];
+    let mut e = 0;
+    while e < MAX {
+        inverse[(ID[e] - ID_FIRST) as usize] = (FIRST + e as u32) as u8;
+        e += 1;
+    }
+    inverse
+};
+
 /// The extended mirror index of storage id `id`, `None` for an id that is not an extended row's.
 pub fn index_of(id: u8) -> Option<u32> {
-    ID.iter().position(|&i| i == id).map(|e| FIRST + e as u32)
+    MIRROR
+        .get(id.wrapping_sub(ID_FIRST) as usize)
+        .copied()
+        .map(u32::from)
 }
 
 #[cfg(test)]

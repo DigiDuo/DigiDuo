@@ -65,6 +65,14 @@ fn update<const N: usize>(saved: &mut [u16; N], input: &[u16; N]) -> bool {
     same
 }
 
+/// A stock knob, p-lock or LFO can move while the extended rows are stationary.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Refresh {
+    Full,
+    Stock,
+    None,
+}
+
 /// The accumulators of every track and extended row (zero at boot, as the stock ones).
 #[repr(C)]
 pub struct Glide {
@@ -85,19 +93,27 @@ impl Glide {
 
     /// Called once before filling a track. A nonstationary step or jump
     /// invalidates this candidate. Modulation and live edits invalidate it at the call site.
-    pub fn reuse(
+    pub fn refresh(
         &mut self,
         t: usize,
         ty: u32,
         tempo: u32,
         slab: &[u16; SLAB_WORDS],
         stock: &[u16; STOCK_WORDS],
-    ) -> bool {
+    ) -> Refresh {
         let last = &mut self.saved[t];
         let valid = ty != 0 && last.ty == ty && last.tempo == tempo;
         last.ty = ty;
         last.tempo = tempo;
-        valid & update(&mut last.slab, slab) & update(&mut last.stock, stock)
+        let same_rows = update(&mut last.slab, slab);
+        let same_stock = update(&mut last.stock, stock);
+        if !valid || !same_rows {
+            Refresh::Full
+        } else if !same_stock {
+            Refresh::Stock
+        } else {
+            Refresh::None
+        }
     }
 
     pub fn invalidate(&mut self, t: usize) {

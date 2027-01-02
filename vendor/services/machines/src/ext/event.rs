@@ -33,7 +33,11 @@ impl Event {
         (rd32(self.base.add(COUNT)) as usize).min(CAPACITY)
     }
 
-    unsafe fn set_count(&self, n: usize) {
+    /// Set the active length after retaining the stock prefix of a split event.
+    ///
+    /// # Safety
+    /// The event is writable and `n` does not exceed the number of valid entries.
+    pub unsafe fn set_count(&self, n: usize) {
         dkrt_abi::mem::wr32(self.base.add(COUNT), n as u32);
     }
 

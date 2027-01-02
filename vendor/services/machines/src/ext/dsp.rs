@@ -52,6 +52,30 @@ impl Out {
         }
     }
 
+    /// Refresh only the stock mirror entries in a previously filled block.
+    /// An unrelated stock edit must not queue another DSP transfer.
+    ///
+    /// # Safety
+    /// `map` is the same checked DSP_MAP body as the preceding fill.
+    pub unsafe fn refresh_stock(&mut self, t: usize, map: *const u8, stock: impl Fn(u32) -> i32) {
+        let (count, _, src) = record::dsp(map);
+        let val = &mut self.val[t];
+        let mut changed = false;
+        for (k, v) in val.iter_mut().take(count.min(TYPE_HW)).enumerate() {
+            let s = *src.add(k);
+            if s & SRC_STOCK != 0 {
+                let next = stock((s & !SRC_STOCK) as u32) as u16;
+                if *v != next {
+                    *v = next;
+                    changed = true;
+                }
+            }
+        }
+        if changed {
+            val[HALFWORDS - 1] = 1;
+        }
+    }
+
     /// Track `t`'s halfwords from the `DSP_MAP` body `map` of machine type `ty`: `ext(e)` is the modulated value of extended row e, `stock(j)` the block's value of stock mirror index j,
     /// `tempo` the sequencer's tempo (BPM x 120).
     ///
