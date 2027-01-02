@@ -112,6 +112,16 @@ static void first_muted(void)
 
 int main(void)
 {
+    int8_t counts[9] = {0};
+    assert(arp_delta(&counts[1], 1, 23) == 0);
+    assert(arp_delta(&counts[3], 3, 24) == 1);
+    assert(arp_delta(&counts[1], 1, 1) == 1);
+    assert(arp_delta(&counts[2], 2, 60) == 5);
+    assert(arp_delta(&counts[8], 8, -60) == -5);
+    assert(arp_delta(&counts[4], 4, 60) == 6);
+    assert(arp_delta(&counts[5], 5, 5) == 0);
+    assert(arp_delta(&counts[5], 5, -10) == -1);
+
     storage();
     arp_config shortcut = {.mode = ARP_DOWN, .previous = ARP_DOWN};
     arp_toggle(&shortcut);

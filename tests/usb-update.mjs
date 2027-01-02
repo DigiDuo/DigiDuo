@@ -14,6 +14,7 @@ const device = fields => ({...session, info: () => ({...session.info(), ...field
 // Append every new release or hardware trial here before distributing it.
 // Keep this independent of the installer so a dropped ID fails the build.
 const supported = [
+  '045ff1439b27132d',
   '699c52b7285948c3',
   'be9b356cfcb02c62',
   '91307208fd32dc8e',

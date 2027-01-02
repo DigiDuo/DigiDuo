@@ -1,15 +1,24 @@
-/* Arpeggiator editor, sharing the NOTE EDIT canvas and encoder filter.
+/* Arpeggiator editor, sharing the NOTE EDIT canvas.
    The DT2 has no ARP key. Tap TRK + KEYBOARD to toggle, hold to edit. */
 #include "arp.h"
 
 static dk_ui_view *arp_view;
 static unsigned arp_target, arp_cursor;
+static int8_t arp_counts[9];
+
 static arp_config clipboard;
 static uint64_t arp_down;
+static dk_key arp_exit_key;
 static dk_ui_view *arp_capture;
 static uint32_t arp_pressed_at;
 static unsigned arp_pending;
 static uint8_t *arp_keyboard;
+
+static void arp_reset_counts(void)
+{
+    for (unsigned i = 1; i <= 8; i++)
+        arp_counts[i] = 0;
+}
 
 static void arp_center(const dk_canvas *c, int x, int y, const char *s)
 {
@@ -76,13 +85,13 @@ static void arp_draw(void *arg, const dk_canvas *c)
     arp_center(c, 15, 40, "OFFSET");
     int offset = a->offsets[arp_cursor];
     put_u(offset < 0 ? put(b, "-") : b, offset < 0 ? -offset : offset, 1)[0] = 0;
-    arp_center(c, 15, 50, b);
-    arp_center(c, 15, 59, "(E)");
+    arp_center(c, 15, 48, b);
+    arp_center(c, 15, 56, "(E)");
     arp_center(c, 114, 34, "ARP");
     arp_center(c, 114, 40, "LENGTH");
     put_u(b, a->length, 1)[0] = 0;
-    arp_center(c, 114, 50, b);
-    arp_center(c, 114, 59, "(H)");
+    arp_center(c, 114, 48, b);
+    arp_center(c, 114, 56, "(H)");
     for (int x = 29; x <= 100; x += 71) {
         c->fill_rect(x, 46, x, 46, 0);
         c->fill_rect(x - 1, 48, x + 1, 48, 1);
@@ -112,7 +121,9 @@ static void arp_draw(void *arg, const dk_canvas *c)
 static void arp_turn(void *arg, uint32_t knob, int32_t count)
 {
     (void)arg;
-    int d = filtered_delta(knob, count);
+    if (!count || knob < 1 || knob > 8)
+        return;
+    int d = arp_delta(&arp_counts[knob], knob, count);
     if (!d)
         return;
     arp_config *a = &vp_arp[arp_target];
@@ -159,6 +170,12 @@ static int32_t arp_key_input(void *arg, dk_key k, uint32_t flags)
     (void)arg;
     uint64_t bit = (uint64_t)1 << (k & 63);
     if (!(flags & DK_UI_KEY_DOWN)) {
+        /* Forward both edges. Closing on press would swallow the release
+           required by stock menus like PRESET and SETTINGS. */
+        if (k == arp_exit_key) {
+            dk_ui_view_close(arp_view);
+            return 0;
+        }
         int consumed = (arp_down & bit) != 0;
         arp_down &= ~bit;
         return consumed;
@@ -168,8 +185,6 @@ static int32_t arp_key_input(void *arg, dk_key k, uint32_t flags)
     if ((k == DK_KEY_KEYBOARD || k == DK_KEY_YES) && (arp_down & bit))
         return 1;
     int func = BYTE(vp_ed_key_down(DK_KEY_FUNC));
-    if (!func && (k == DK_KEY_PLAY || k == DK_KEY_STOP))
-        return 0;
     /* Leave both edges to the stock keyboard and TRK + trig selector.
        The poll follows the actual selection after the stock view handles it. */
     if (k == DK_KEY_TRK)
@@ -182,8 +197,17 @@ static int32_t arp_key_input(void *arg, dk_key k, uint32_t flags)
         arp_down |= bit;
         return 1;
     }
+    /* Keep only editor commands, modifiers and live notes in this view. */
+    int shortcut = (func && (k == DK_KEY_RECORD || k == DK_KEY_PLAY || k == DK_KEY_STOP)) ||
+                   (k == DK_KEY_KEYBOARD && (func || BYTE(vp_ed_key_down(DK_KEY_TRK))));
+    if (!shortcut && k != DK_KEY_FUNC && !(k >= DK_KEY_YES && k <= DK_KEY_RIGHT)) {
+        arp_exit_key = k;
+        return 0;
+    }
     arp_down |= bit;
     arp_config *a = &vp_arp[arp_target];
+    if (k == DK_KEY_LEFT || k == DK_KEY_RIGHT)
+        arp_counts[5] = 0;
     if (k == DK_KEY_NO)
         dk_ui_view_close(arp_view);
     else if (k == DK_KEY_LEFT)
@@ -201,8 +225,7 @@ static int32_t arp_key_input(void *arg, dk_key k, uint32_t flags)
             arp_copy(a, &clipboard, sizeof clipboard);
         else if (func && k == DK_KEY_PLAY)
             arp_default(a);
-        else if (k == DK_KEY_YES ||
-                 (k == DK_KEY_KEYBOARD && (func || BYTE(vp_ed_key_down(DK_KEY_TRK)))))
+        else if (k == DK_KEY_YES || k == DK_KEY_KEYBOARD)
             arp_toggle(a);
         else
             return 1;
@@ -249,8 +272,10 @@ void vp_arp_open(unsigned track)
     if (!arp_audio(track))
         return;
     arp_load();
+    arp_reset_counts();
     arp_cursor = 0;
     arp_target = track;
+    arp_exit_key = DK_KEY_NONE;
     arp_down = 0;
     arp_view = dk_ui_view_open(dk_ui_core_handle(), &page);
     if (arp_view) {
@@ -280,8 +305,14 @@ static int32_t capture_key(void *arg, dk_key k, uint32_t flags)
 static void arp_shortcut(uint32_t ui, uint32_t kb)
 {
     if (arp_view) {
+        /* The stock pattern and song popups take over the key release. */
+        if (BYTE(vp_ed_key_down(DK_KEY_PTN)) || BYTE(vp_ed_key_down(DK_KEY_SONG))) {
+            dk_ui_view_close(arp_view);
+            return;
+        }
         unsigned t = arp_active_track();
         if (t != arp_target && arp_audio(t)) {
+            arp_reset_counts();
             arp_target = t;
             arp_load();
         }

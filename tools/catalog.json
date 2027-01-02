@@ -14,8 +14,8 @@
   "files": [
     {
       "name": "DigiDuo.syx",
-      "size": 2037280,
-      "sha256": "01b4c3853d63955b343ddff65e2927d068fb04abdaec63b95d97f0e0b15f1131"
+      "size": 2037536,
+      "sha256": "d16128d57f05c1f0d4397fe23e7c26e6d4a53e37577bd31151f612e5a33eaddc"
     },
     {
       "name": "system.dksp",
@@ -74,9 +74,9 @@
     }
   ],
   "layout": [
-    3547440,
+    3547628,
     332956,
-    1607456
+    1607632
   ],
   "current": true
 }

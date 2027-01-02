@@ -6,7 +6,7 @@ DigiDuo adds four Digitone II synth machines to the Digitakt II.
 
 Open the local `index.html` in desktop Chrome. The public builder still serves 0.1.3.
 
-**Arpeggiator** — Tap **TRK + KEYBOARD** to toggle the arp. Hold the same combination to edit it without changing playback. Press **NO** to close.
+**Arpeggiator** — Tap **TRK + KEYBOARD** to toggle the arp. Hold the same combination to edit it without changing playback. Press **NO** to close or press a page key such as **SRC** to go there directly.
 
 - Play notes with the trigs. Hold **TRK** and press a trig to change tracks. Exit grid recording before playing notes in the editor.
 - A–D adjust mode, speed, octave range and note length.

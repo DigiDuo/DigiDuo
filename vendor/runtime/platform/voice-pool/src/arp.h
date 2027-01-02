@@ -27,6 +27,17 @@ void arp_follow(unsigned t);
 void arp_default(arp_config *cfg);
 void vp_arp_open(unsigned track);
 
+/* Raw panel counts, without velocity acceleration. Keep partial turns
+   independent and discard the remainder when the direction changes. */
+static inline int arp_delta(int8_t *rest, unsigned knob, int count)
+{
+    int unit = knob == 1 || knob == 3 ? 24 : knob == 2 || knob == 8 ? 12 : 10;
+    if ((*rest < 0) == (count < 0))
+        count += *rest;
+    *rest = count % unit;
+    return count / unit;
+}
+
 static inline void arp_toggle(arp_config *a)
 {
     a->mode = a->mode ? ARP_OFF : a->previous;

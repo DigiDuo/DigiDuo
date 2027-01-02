@@ -38,7 +38,8 @@ OS leaves the presets on the +Drive. They require DigiDuo.
 
 Arpeggiator
 -----------
-Tap TRK + KEYBOARD to toggle. Hold to edit without toggling. NO closes it.
+Tap TRK + KEYBOARD to toggle. Hold to edit without toggling.
+Press NO to close or press another page key to go there directly.
 Play notes with the trigs outside grid recording. TRK + TRIG changes tracks.
 A–D set mode, speed, range and note length.
 LEFT and RIGHT select a step. E changes pitch. DOWN mutes and UP restores
