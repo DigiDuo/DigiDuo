@@ -1,4 +1,5 @@
 // A resume may verify or update packages, but never retransmits the OS.
+import { installLibrary } from './library.mjs';
 import { stagedBanks } from './prestage.mjs';
 import { digest, osHash, upgrade } from './os.mjs';
 import { components, identify, finish, samples, priorImages } from './finish.mjs';
@@ -28,6 +29,7 @@ export async function install(session, plan, resume, progress, afterOS, review) 
     const staged = {...plan, banks: stagedBanks(plan)};
     await samples(session, staged, progress, false, info?.image_id);
     if (current === 'update' && !await finish(session, plan, progress, review, true)) return null;
+    if (!current && plan.sounds) await installLibrary(session, plan.sounds, progress);
     // The two sample banks and setup file share one progress bar. Files
     // already verified on the device count towards the step as well.
     const offsets = new Map();

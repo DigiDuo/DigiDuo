@@ -26,7 +26,7 @@ const common = [
 // An LFO destination in a DN2 sound is a storage slot, not the runtime
 // parameter number that DT2 expects over MIDI. For slots 33 onward these
 // are the targets declared by each synth's rows. Zero means unroutable.
-const synthDestinations = [
+export const synthDestinations = [
   [71, 72, 73, 74, 26, 27, 31, 32, 0, 0, 75, 76, 77, 33, 78, 79, 80, 34, 81, 0, 0, 82, 0, 0,
     0, 87, 88, 89, 90, 91, 92, 93, 94, 83, 84, 85, 86],
   [71, 26, 72, 27, 31, 32, 33, 34, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89],
@@ -41,7 +41,7 @@ const sharedDestinations = [
   54, 57, 55, 56, 58, 59, 0, 0, 0, 0, 64, 65, 0, 67,
 ];
 
-function lfoDestination(machine, lane, slot) {
+export function lfoDestination(machine, lane, slot) {
   // LFOs are interleaved in storage. Only later lanes can target earlier
   // lanes and a destination may never itself point at a destination.
   if (slot < 33) {
@@ -52,7 +52,7 @@ function lfoDestination(machine, lane, slot) {
   return sharedDestinations[slot - 73] || 0;
 }
 
-export function factoryPresets(main) {
+export function factoryPresets(main, convert = preset => preset) {
   const bank = unpack(main.subarray(0x276700), 512 * 1024);
   const decoder = new TextDecoder('windows-1252');
   const presets = [];
@@ -100,7 +100,7 @@ export function factoryPresets(main) {
     // v1 uses the earlier speed numbering. Read the conversion table used
     // by the stock 1.12 sound upgrader rather than guessing from menu text.
     if (arp) arp[1] = new DataView(main.buffer, main.byteOffset + 0x1fcae0, 72).getUint32(arp[1] * 4);
-    presets.push({ slot, name, machine, filter, values, arp, skipped });
+    presets.push(convert({ slot, name, machine, filter, values, arp, skipped }, record));
   }
   if (presets.length !== 427) throw Error('Incomplete preset bank.');
   return presets;

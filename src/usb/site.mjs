@@ -12,8 +12,8 @@ restart.id = 'usb-restart';
 restart.textContent = 'Keep power and USB connected until DigiDuo is ready.';
 const warning = 'Preparing your Digitakt II can take a few minutes.';
 let timer;
-let files, device, source, restoring, busy = false;
-window.DigiDuoUSB = { setFiles(value) { files = value; } };
+let files, sounds, device, source, restoring, busy = false;
+window.DigiDuoUSB = { setFiles(value, bank) { files = value; sounds = bank; } };
 
 function lock(value) {
   busy = value;
@@ -71,14 +71,14 @@ function installingOnDevice() {
 function progress(label, n, total, part) {
   if (part === 2 && (!total || n === total)) return installingOnDevice();
   if (!restoring && !device.resume) {
-    if (part === 1 || part === 2) {
+    if (part === 0 || part === 1 || part === 2) {
       clearInterval(timer);
       const firmware = part === 2;
       title.textContent = firmware ? 'Installing firmware' : 'Preparing Digitakt II';
       info.textContent = firmware ? 'Press YES on your Digitakt II if prompted.' : '';
       status.textContent = firmware ? 'Sending DigiDuo 0.1.4…' : label + '…';
-      // Two measured transfer ranges, with preparation and startup on either side.
-      showProgress(firmware ? 50 + 40 * n / total : 5 + 45 * n / total);
+      // Three measured transfer ranges, with preparation and startup on either side.
+      showProgress(firmware ? 50 + 40 * n / total : part === 0 ? 5 + 25 * n / total : 30 + 20 * n / total);
     } else {
       status.textContent = label + (total ? ' · ' + Math.floor(100*n/total) + '%' : '…');
     }
@@ -146,10 +146,10 @@ async function run(keep = false) {
       title.textContent = confirmed ? 'Stock OS restored' : 'Check your Digitakt II';
       info.textContent = confirmed ? '' : 'Press YES if prompted and let the Digitakt II finish restarting.';
       status.textContent = !confirmed ? 'When the main screen returns, check that DIGIDUO no longer appears in Settings.'
-        : result === 'clean' ? 'Stock OS 1.17 confirmed. Packages and settings cleared. Samples kept.'
+        : result === 'clean' ? 'Stock OS 1.17 confirmed. Packages and settings cleared. Samples and presets kept.'
           : 'Stock OS 1.17 confirmed. Existing +Drive files kept.';
     } else {
-      const loaded = await device.run(files, PINS, SAMPLE_WASM, progress, review).catch(error => {
+      const loaded = await device.run(files, PINS, SAMPLE_WASM, progress, review, sounds, SOUND_HASH).catch(error => {
         if (error.commitUnconfirmed) return 'unconfirmed';
         throw error;
       });

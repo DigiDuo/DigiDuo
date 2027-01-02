@@ -60,6 +60,7 @@ const VIEW_OPENED: u32 = 54;
 const VIEW_CLOSED: u32 = 55;
 
 const OVERLAY: u32 = 1;
+const KEY_OVERLAY: u32 = 2;
 const VIEWS: usize = 4;
 const DRAWS: c_int = 0;
 const KEYS: c_int = 1;
@@ -111,7 +112,7 @@ fn a_bad_desc_opens_nothing() {
     let _g = fresh();
     assert_eq!(unsafe { vw_open_null() }, 0);
     assert_eq!(unsafe { vw_open_no_draw() }, 0);
-    assert_eq!(unsafe { vw_open(1, 2, 0, 0, 0) }, 0, "an unknown flag");
+    assert_eq!(unsafe { vw_open(1, 4, 0, 0, 0) }, 0, "an unknown flag");
     assert_eq!(count(PUSHES, 0), 0);
 }
 
@@ -255,6 +256,18 @@ fn a_full_screen_view_takes_a_key_without_a_name_and_does_not_call_key() {
     unsafe { vw_set_key_result(0) };
     assert_eq!(unsafe { vw_key(slot(h), UNNAMED, 1) }, 1);
     assert_eq!(count(KEYS, 0), 0);
+}
+
+#[test]
+fn a_key_overlay_keeps_the_underlying_view_visible_and_can_take_the_release() {
+    let _g = fresh();
+    let h = open(1, KEY_OVERLAY, 0);
+    assert_eq!(unsafe { vw_pushed_overlay() }, 1 << slot(h));
+    unsafe { vw_set_key_result(0) };
+    assert_eq!(unsafe { vw_key(slot(h), NAMED, 1) }, 0);
+    unsafe { vw_set_key_result(1) };
+    assert_eq!(unsafe { vw_key(slot(h), NAMED, 0) }, 1);
+    assert_eq!(count(KEYS, 0), 2);
 }
 
 #[test]

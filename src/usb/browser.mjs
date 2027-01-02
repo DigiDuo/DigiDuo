@@ -1,3 +1,4 @@
+import { verifiedLibrary } from './library.mjs';
 import { installMode, install, prepare } from './install.mjs';
 import { openSession } from './connection.mjs';
 import { recovery } from './restore.mjs';
@@ -50,8 +51,9 @@ export async function connect(source) {
         await new Promise(resolve => setTimeout(resolve, 1500));
         await wait('ready', { progress });
       },
-      async run(files, pins, wasm, progress, review) {
+      async run(files, pins, wasm, progress, review, sounds, soundHash) {
         const plan = await prepare(files, pins, Uint8Array.from(atob(wasm), ch => ch.charCodeAt(0)));
+        plan.sounds = await verifiedLibrary(sounds, soundHash);
         return install(session, plan, mode, progress, null, review);
       },
     };

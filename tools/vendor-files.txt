@@ -2395,11 +2395,15 @@ runtime/platform/dsp-link/build/gen/device-dt2.inc
 runtime/platform/dsp-link/build/gen/dl-limits.h
 runtime/platform/dsp-link/module.toml
 runtime/platform/dsp-link/src/cf/dsp-link.c
+runtime/platform/dsp-link/src/cf/dt2.c
+runtime/platform/dsp-link/src/cf/header-reply.h
 runtime/platform/dsp-link/src/cf/tramp.s
 runtime/platform/dsp-link/src/dsp/dn2.s
 runtime/platform/dsp-link/src/dsp/dsp-link.inc
 runtime/platform/dsp-link/src/dsp/dt2.s
+runtime/platform/dsp-link/src/dsp/header-reply.inc
 runtime/platform/dsp-link/tests/dsp-stats.rig.test.ts
+runtime/platform/dsp-link/tests/header-reply.c
 runtime/platform/dsp-link/tests/smoke.toml
 runtime/platform/dsp-link/tests/test_dsplink.py
 runtime/platform/dsp-voice/README.md

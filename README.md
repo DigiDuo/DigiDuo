@@ -6,15 +6,20 @@ DigiDuo adds four Digitone II synth machines to the Digitakt II.
 
 Open the local `index.html` in desktop Chrome. The public builder still serves 0.1.3.
 
-**Arpeggiator** — On an audio track, press **TRK + KEYBOARD** or choose **Arpeggiator** in DigiDuo settings. Press **YES** to toggle it or **NO** to close. Trigs 1–16 select the track to edit.
+**Arpeggiator** — Tap **TRK + KEYBOARD** to toggle the arp. Hold the same combination to edit it without changing playback. Press **NO** to close.
 
+- Play notes with the trigs. Hold **TRK** and press a trig to change tracks. Exit grid recording before playing notes in the editor.
 - A–D adjust mode, speed, octave range and note length.
 - Left and right select a step. E sets its pitch offset. Down mutes it and up restores it. H sets the pattern length.
 - Hold FUNC and press RECORD, STOP or PLAY to copy, paste or clear the arp.
 
 The four synths store arp settings with compatible DigiDuo presets. Stock audio machines and XFade use settings per track, shared across projects.
 
-**Digitone II presets** — Open **DN2 presets** in the builder and choose your Digitone II OS 1.12 file. Select a preset, match the machine and filter on a spare track, then choose its MIDI channel and press **Send to track**. Save the sound on the Digitakt if you want to keep it. The picker sends compatible LFO settings. Two unsupported LFO routes are disabled. Set arp patterns and performance controls manually. Sounds can differ.
+**Digitone II presets** — Setup installs 427 sounds in free +Drive slots, starting in G and H. Press **PRESET/KIT → PRESET LOAD**. Hold **FUNC + YES** to preview and press **YES** to load the sound and its synth. Two unsupported LFO routes are disabled. Sounds can differ.
+
+Keep the preset browser closed during setup. If interrupted, run setup again. Existing sounds are preserved, including when you restore stock OS. The synth presets require DigiDuo.
+
+**Overbridge** — This preview moves DSP diagnostics out of the multitrack audio stream. Hardware recording and safe-mode recovery remain unverified. Use USB MIDI only for now.
 
 ## What’s new in 0.1.3
 

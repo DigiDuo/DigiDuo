@@ -8,6 +8,9 @@
    and their registered value (normally 0) on YES. */
 #define DK_UI_STEP_ACTIONS 8u
 
+/* Transparent like an overlay, but lets a core shortcut intercept its release. */
+#define DK_UI_KEY_OVERLAY 2u
+
 /* The UI handle for core modules, which have no dk_module_ctx to open it with: the same handle dk_ui_open gives a content module. */
 dk_ui *dk_ui_core_handle(void);
 

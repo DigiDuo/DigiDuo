@@ -113,6 +113,13 @@ static void first_muted(void)
 int main(void)
 {
     storage();
+    arp_config shortcut = {.mode = ARP_DOWN, .previous = ARP_DOWN};
+    arp_toggle(&shortcut);
+    assert(!shortcut.mode && shortcut.previous == ARP_DOWN);
+    arp_toggle(&shortcut);
+    assert(shortcut.mode == ARP_DOWN);
+    assert(!arp_held(1, 450) && arp_held(1, 451));
+    assert(arp_held(UINT32_MAX - 50, 399) && !arp_held(UINT32_MAX - 50, 398));
     first_muted();
     order(ARP_TRUE, (unsigned char[]){64,60,67,76,72,79,64}, 7);
     order(ARP_UP, (unsigned char[]){64,67,72,76,79,60,64}, 7);

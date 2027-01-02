@@ -471,16 +471,14 @@ static void ed_poll(void)
 {
     uint32_t ui = vp_ed_ui_states();
     uint32_t kb = BYTE(vp_ed_key_down(DK_KEY_KEYBOARD));
+    if (!arp_view && arp_keyboard)
+        arp_restore_keyboard();
     if (g_view) {
         if (vp_ed_held_step(ui) != g_step)
             dk_ui_view_close(g_view);
-    } else if (!arp_view && kb && !g_kb && ui && BYTE(vp_ed_key_down(DK_KEY_TRK))) {
-        vp_arp_open(16);
-        if (arp_view) {
-            arp_down |= (uint64_t)1 << DK_KEY_KEYBOARD;
-            ((uint8_t *)ui)[UI_KB_HELD] = 0;
-        }
-    } else if (!arp_view && kb && !g_kb && ui && BYTE(vp_ed_grid_rec(ui))) {
+    } else if (arp_view || arp_pending || (kb && !g_kb && ui && BYTE(vp_ed_key_down(DK_KEY_TRK)))) {
+        arp_shortcut(ui, kb);
+    } else if (kb && !g_kb && ui && BYTE(vp_ed_grid_rec(ui))) {
         int32_t s = vp_ed_held_step(ui);
         if (s >= 0)
             ed_open(ui, s);

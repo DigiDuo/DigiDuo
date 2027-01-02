@@ -4,6 +4,8 @@ For the standard USB installation, see the [README](README.md).
 
 ## USB installation and troubleshooting
 
+The builder converts the 427 factory sounds locally from the two original firmware files. The USB installer and the ZIP setup page verify the bank digest, check capacity and write only to empty +Drive slots. A retry checks matching names against the complete sound record. The preset library is separate from the sample banks and stays in place on stock restoration.
+
 The installer verifies both sample banks and a temporary setup file on the +Drive before sending the OS. The bootloader stays unchanged. On first startup the Digitakt II installs nine components and removes the temporary file. Chrome checks for all five machines when MIDI reconnects.
 
 If Chrome cannot confirm startup, leave power connected until the main screen appears. Press **FUNC + SRC** to check the machine list.

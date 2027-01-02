@@ -52,7 +52,11 @@ typedef unsigned char u8;
 
 #define DL_MAGIC 0xD15Cu
 #define DL_ACK_MAGIC 0xA5D1u
+#ifndef DL_HEADER_REPLY
 #define DL_ACK_OFF 0x60u
+#else
+#define DL_ACK_OFF 0x0cu
+#endif
 #define DL_DG_MAGIC 0xD1A6u /* low half of diagnostic word 0; the high half is the word count */
 #define DL_DG_WORDS 32u
 #define DL_STATS_MAGIC                                                                             \
@@ -303,6 +307,9 @@ int dl_poll(DlStatus *s)
     return (int)st;
 }
 
+#ifdef DL_HEADER_REPLY
+#include "header-reply.h"
+#else
 /* Record byte offset of diagnostic word j: slot row 1 + j / 2 (0x1c + 0x54 row), +0x44 for even j, +0x48 for odd j (words 14 and 15 are in row 8, 16 and 17 in row 9, 22 and 23 in row 12, 24 and 25 in row 13, 30 and 31 in row 16). */
 static u32 diag_off(u32 j)
 {
@@ -329,6 +336,8 @@ int dl_diag(u32 *out, u32 n)
     }
     return (int)count;
 }
+
+#endif
 
 static void finish(DlLink *l, u32 state, u32 err)
 {
@@ -454,6 +463,10 @@ void dl_tick(int len, const u16 *src, int reclen, const volatile u16 *rec)
     (void)src;
     if (cb)
         cb(rec);
+#ifdef DL_HEADER_REPLY
+    if (rec)
+        dl_header_receive(rec);
+#else
     {
         u32 (*scb)(u32, u32, u32) = dl_stats_cb;
         if (scb && rec && rec[DL_ACK_OFF / 2u] == DL_STATS_MAGIC) {
@@ -463,6 +476,7 @@ void dl_tick(int len, const u16 *src, int reclen, const volatile u16 *rec)
                 (u32)p[4] | ((u32)p[5] << 16));
         }
     }
+#endif
     if ((dl_pw.used & 0xffffu) && !(++dl_pw.beat & (DL_PW_REFRESH - 1u)))
         refresh_pw();
     ext = ext_scan();
@@ -493,7 +507,11 @@ void dl_tick(int len, const u16 *src, int reclen, const volatile u16 *rec)
     }
     if (st == DL_BUSY) {
         u32 idx;
-        if (rec && rec[DL_ACK_OFF / 2u] == DL_ACK_MAGIC) {
+        if (rec &&
+#ifdef DL_HEADER_REPLY
+            rec[2] == DL_ACK_MAGIC &&
+#endif
+            rec[DL_ACK_OFF / 2u] == DL_ACK_MAGIC) {
             u32 cum = rec[DL_ACK_OFF / 2u + 1u];
             u32 xs = rec[DL_ACK_OFF / 2u + 2u];
             if ((xs & 0xffu) == l->xid) {
@@ -578,6 +596,7 @@ int32_t dk_dsp_link_set_tick(dk_dsp_link *dl, uint8_t *cb)
     return 0;
 }
 
+#ifndef DL_HEADER_REPLY
 /* Fault table words 32 + t (the track words, src/dsp/dsp-link.inc): present only when word 48 holds the marker (DL_DG_MAGIC | 48 << 16;
    word 0 is not used: the DT2 machines dispatch rewrites it with the count 32). The block interrupt rewrites the record copy between any two
    reads, so the marker and the value are read twice and taken when both pairs agree. */
@@ -609,6 +628,8 @@ int32_t dk_dsp_link_track_word(dk_dsp_link *dl, uint32_t track, uint32_t *out)
     }
     return -1; /* DK_E_NOT_FOUND */
 }
+
+#endif
 
 /* A page word (sdk/dsp/contract/dk_page_word.inc). Any context: the block interrupt may run between the stores. It then sends the new word with
    the old count, and the count set here sends it again, so the last value of a track always goes out DL_PW_REPEAT times. A value equal to the stored

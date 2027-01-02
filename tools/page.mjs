@@ -34,7 +34,7 @@ function script(names, constants) {
   const values = Object.entries(constants).map(([k, v]) => 'const ' + k + '=' + JSON.stringify(v) + ';');
   const modules = names.map((name) => {
     const source = text(name + '.mjs')
-      .replace(/^import\s*\{[^}]+\}\s*from ['"]\.\/[a-z]+\.mjs['"];\s*/gm, '')
+      .replace(/^import\s*\{[^}]+\}\s*from ['"]\.\/[a-z-]+\.mjs['"];\s*/gm, '')
       .replace(/^export /gm, '');
     return '// ' + name + '.mjs\n' + source;
   });
@@ -47,7 +47,7 @@ function script(names, constants) {
 export function page(manifest, packed, pin, exact) {
   const download = manifest.editor ? 'DigiDuo-editor.zip' : 'DigiDuo v0.1.4.zip';
   const worker = script(
-    ['archive', 'codec', 'syx', 'banks', 'layout', 'display', 'graphics', 'engine', 'worker'],
+    ['archive', 'codec', 'syx', 'banks', 'layout', 'display', 'graphics', 'presets', 'native-sounds', 'engine', 'worker'],
     { RELEASE: pin },
   );
   const client = script(['archive', 'codec', 'syx', 'presets', 'picker', 'parts', 'studio', 'flight', 'merge', 'client'], {

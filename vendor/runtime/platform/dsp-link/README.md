@@ -1,5 +1,24 @@
 # DSP link
 
+## DigiDuo on Digitakt II 1.17
+
+Every byte from reply offset `0x1c` to `0xa9b` is 24-bit Overbridge audio.
+The DSP keeps its diagnostic table and dispatch breadcrumbs in private memory.
+The header at `+0x04` carries a packet tag and the low 16 bits of the block count,
+`+0x08` carries the envelope mask, and `+0x0c` and `+0x10` carry the payload.
+The ColdFire interrupt extends the count on every forward packet, including
+loader acknowledgements and profiling pages. A frozen pair of replies stops the
+counter, so the normal DSP watchdog stays armed.
+
+In ordinary playback each packet refreshes one diagnostic word and one playhead.
+At 1,500 blocks per second, a full sweep takes 21.3 ms and 10.7 ms respectively.
+During a module transfer or debug profiling, the payload carries those packets
+instead. The latest diagnostics can span blocks, and a halted call leaves the
+last published breadcrumb. The legacy row offsets below describe the private
+layout and the unmodified Digitone II protocol.
+
+## Original digikit protocol
+
 `core/dsp-link` is a framework module: it lets the digikit runtime send bytes (DSP code and data) to the DSP while
 the device runs. Nothing changes for the player. It ran on a Digitakt II (OS 1.17), where `fx/freqshift` loaded through it and ran (2026-10-30, finding 91); the Digitone II has run it in the emulator only.
 

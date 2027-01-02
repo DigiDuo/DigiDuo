@@ -1,11 +1,15 @@
 /* Arpeggiator editor, sharing the NOTE EDIT canvas and encoder filter.
-   The DT2 has no ARP key. TRK + KEYBOARD opens the view. */
+   The DT2 has no ARP key. Tap TRK + KEYBOARD to toggle, hold to edit. */
 #include "arp.h"
 
 static dk_ui_view *arp_view;
 static unsigned arp_target, arp_cursor;
 static arp_config clipboard;
 static uint64_t arp_down;
+static dk_ui_view *arp_capture;
+static uint32_t arp_pressed_at;
+static unsigned arp_pending;
+static uint8_t *arp_keyboard;
 
 static void arp_center(const dk_canvas *c, int x, int y, const char *s)
 {
@@ -144,6 +148,12 @@ static int arp_audio(unsigned t)
     return t < 16 && BYTE(vp_stock_not_midi((uint8_t *)vp_ed_project() + SEQ_OBJ, t));
 }
 
+static unsigned arp_active_track(void)
+{
+    uint8_t *tr = (uint8_t *)vp_ed_active_track(vp_ed_project());
+    return tr ? nl_track(tr) : 16;
+}
+
 static int32_t arp_key_input(void *arg, dk_key k, uint32_t flags)
 {
     (void)arg;
@@ -153,16 +163,28 @@ static int32_t arp_key_input(void *arg, dk_key k, uint32_t flags)
         arp_down &= ~bit;
         return consumed;
     }
+    /* KEYBOARD autorepeats while the shortcut is held. The opening press
+       already belongs to us. A held YES must not repeatedly toggle either. */
+    if ((k == DK_KEY_KEYBOARD || k == DK_KEY_YES) && (arp_down & bit))
+        return 1;
     int func = BYTE(vp_ed_key_down(DK_KEY_FUNC));
     if (!func && (k == DK_KEY_PLAY || k == DK_KEY_STOP))
         return 0;
+    /* Leave both edges to the stock keyboard and TRK + trig selector.
+       The poll follows the actual selection after the stock view handles it. */
+    if (k == DK_KEY_TRK)
+        return 0;
+    if (k >= DK_KEY_TRIG1 && k <= DK_KEY_TRIG16) {
+        /* In grid recording a plain trig would silently write a step. */
+        if (BYTE(vp_ed_key_down(DK_KEY_TRK)) ? arp_audio(k - DK_KEY_TRIG1)
+                                             : !BYTE(vp_ed_grid_rec(vp_ed_ui_states())))
+            return 0;
+        arp_down |= bit;
+        return 1;
+    }
     arp_down |= bit;
     arp_config *a = &vp_arp[arp_target];
-    if (k >= DK_KEY_TRIG1 && k <= DK_KEY_TRIG16) {
-        if (arp_audio(k - DK_KEY_TRIG1)) {
-            arp_target = k - DK_KEY_TRIG1;
-        }
-    } else if (k == DK_KEY_NO)
+    if (k == DK_KEY_NO)
         dk_ui_view_close(arp_view);
     else if (k == DK_KEY_LEFT)
         arp_cursor = arp_cursor ? arp_cursor - 1 : 0;
@@ -179,8 +201,9 @@ static int32_t arp_key_input(void *arg, dk_key k, uint32_t flags)
             arp_copy(a, &clipboard, sizeof clipboard);
         else if (func && k == DK_KEY_PLAY)
             arp_default(a);
-        else if (k == DK_KEY_YES || (func && k == DK_KEY_KEYBOARD))
-            a->mode = a->mode ? ARP_OFF : a->previous;
+        else if (k == DK_KEY_YES ||
+                 (k == DK_KEY_KEYBOARD && (func || BYTE(vp_ed_key_down(DK_KEY_TRK)))))
+            arp_toggle(a);
         else
             return 1;
         arp_save();
@@ -194,18 +217,35 @@ static void arp_closed(void *arg)
     arp_view = 0;
 }
 
+/* DT2 1.17: cf.project.fn.settings returns project + 0x30. Its data
+   pointer (+0x10) holds the big-endian keyboard mode word at +0x38.
+   Borrow the stock keyboard for the editor, without saving a mode change. */
+static uint8_t *arp_keyboard_mode(void)
+{
+    uint8_t *data = *(uint8_t **)(vp_ed_project() + 0x40);
+    return data ? data + 0x3b : 0;
+}
+
+static void arp_restore_keyboard(void)
+{
+    if (arp_keyboard == arp_keyboard_mode()) {
+        /* A key held past NO still needs its stock keyboard note-off. */
+        for (int k = DK_KEY_TRIG1; k <= DK_KEY_TRIG16; k++)
+            if (BYTE(vp_ed_key_down(k)))
+                return;
+        *arp_keyboard = 0;
+    }
+    arp_keyboard = 0;
+}
+
 void vp_arp_open(unsigned track)
 {
     static const dk_ui_view_desc page = {
         .draw = arp_draw, .key = arp_key_input, .closed = arp_closed};
     if (arp_view || g_view)
         return;
-    if (track == 16) {
-        uint8_t *tr = (uint8_t *)vp_ed_active_track(vp_ed_project());
-        if (!tr)
-            return;
-        track = nl_track(tr);
-    }
+    if (track == 16)
+        track = arp_active_track();
     if (!arp_audio(track))
         return;
     arp_load();
@@ -213,6 +253,70 @@ void vp_arp_open(unsigned track)
     arp_target = track;
     arp_down = 0;
     arp_view = dk_ui_view_open(dk_ui_core_handle(), &page);
-    if (arp_view)
+    if (arp_view) {
+        uint8_t *mode = arp_keyboard_mode();
+        if (mode && !*mode && !BYTE(vp_ed_grid_rec(vp_ed_ui_states()))) {
+            arp_keyboard = mode;
+            *mode = 1;
+        }
         dk_ui_view_turns(arp_view, arp_turn, 0);
+    }
+}
+
+/* UI task only. Never toggle on the way into the editor. */
+static void capture_draw(void *arg, const dk_canvas *c)
+{
+    (void)arg;
+    (void)c;
+}
+
+static int32_t capture_key(void *arg, dk_key k, uint32_t flags)
+{
+    (void)arg;
+    (void)flags;
+    return k == DK_KEY_KEYBOARD;
+}
+
+static void arp_shortcut(uint32_t ui, uint32_t kb)
+{
+    if (arp_view) {
+        unsigned t = arp_active_track();
+        if (t != arp_target && arp_audio(t)) {
+            arp_target = t;
+            arp_load();
+        }
+        return;
+    }
+    if (!arp_pending) {
+        unsigned t = arp_active_track();
+        if (!arp_audio(t))
+            return;
+        static const dk_ui_view_desc capture = {
+            .flags = DK_UI_KEY_OVERLAY, .draw = capture_draw, .key = capture_key};
+        arp_capture = dk_ui_view_open(dk_ui_core_handle(), &capture);
+        if (!arp_capture)
+            return;
+        arp_pending = t + 1;
+        arp_pressed_at = dkrt_blocks();
+        ((uint8_t *)ui)[UI_KB_HELD] = 0;
+        return;
+    }
+    unsigned track = arp_pending - 1;
+    int hold = arp_held(arp_pressed_at, dkrt_blocks());
+    if (kb && !hold)
+        return;
+    dk_ui_view_close(arp_capture);
+    arp_pending = 0;
+    if (track != arp_active_track() || !arp_audio(track))
+        return;
+    if (hold) {
+        vp_arp_open(track);
+        if (arp_view && kb)
+            arp_down |= (uint64_t)1 << DK_KEY_KEYBOARD;
+    } else {
+        arp_load();
+        arp_toggle(&vp_arp[track]);
+        arp_save();
+        dk_ui_toast(dk_ui_core_handle(), vp_arp[track].mode ? "ARP ON" : "ARP OFF");
+    }
 }

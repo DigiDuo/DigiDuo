@@ -1,3 +1,6 @@
+// DT2: all 32 rows are 24-bit multitrack samples. The legacy row layout below
+// lives in private memory on DT2, including both dispatch breadcrumb pointers.
+// Only the header packet described in header-reply.inc goes on the wire.
 // core/dsp-link: the DSP end of the code channel (docs/findings/31-dsp-link.md; plan: docs/plans/digikit-runtime.md, Phase 5).
 //
 // The ColdFire writes a chunk into the tail of its per-block frame (the data halves of the last frame entries, which no
@@ -409,7 +412,11 @@ _dl_ack:
     R3 = PASS R3;
     IF EQ JUMP _dl_out;
     R4 = I4;                              // the record pointer
+#ifdef DL_HEADER_REPLY
+    R5 = 0x0c;
+#else
     R5 = DL_ACK_OFF;
+#endif
     R4 = R5 + R4;
     I2 = R4;
     R4 = DM(_dl_cum);
@@ -474,10 +481,16 @@ _dl_stfold: MODIFY(I3, 6) (NW);              // the next row (6 words)
     R4 = DL_STATS_MAGIC;
     R3 = R3 OR R4;
     R4 = I4;                              // the record pointer
+#ifdef DL_HEADER_REPLY
+    R6 = 0x0c;
+#else
     R6 = DL_ACK_OFF;
+#endif
     R4 = R4 + R6;
     I2 = R4;
+#ifndef DL_HEADER_REPLY
     DM(I2, M6) = R3;                      // the tag
+#endif
     DM(I2, M6) = R10;
     DM(I2, M6) = R11;
 _dl_stadv:
@@ -489,7 +502,11 @@ _dl_stadv:
     IF GE R5 = PASS R4;
     DM(_dl_stpage) = R5;
 _dl_nost:
+#ifdef DL_HEADER_REPLY
+    R3 = _dl_private;
+#else
     R3 = I4;                              // the record pointer
+#endif
     I2 = R3;
     R0 = DM(_dl_beat);
     R0 = R0 + 1;
@@ -556,7 +573,7 @@ _dl_nost:
     I3 = R3;
     R0 = DM(0, I3);
     DM(1, I3) = R0;
-    R0 = I4;
+    R0 = I2;                              // DT2: private record, never the audio ring
     DM(0, I3) = R0;
     R0 = _dk_step;                        // the module step word, for the site's clear before a module call
     DM(2, I3) = R0;
@@ -584,7 +601,7 @@ _dl_novd:
     I3 = R3;
     R0 = DM(0, I3);
     DM(1, I3) = R0;
-    R0 = I4;
+    R0 = I2;                              // DT2: private record, never the audio ring
     DM(0, I3) = R0;
     R0 = _dk_step;
     DM(2, I3) = R0;
@@ -593,6 +610,9 @@ _dl_nofx:
     DM(298, I2) = R0;                     // word 25
     R3 = 0;
     DM(_dk_step) = R3;                    // a block without a module call carries 0
+#ifdef DL_HEADER_REPLY
+#include "header-reply.inc"
+#else
     // words 32 to 47: the track words, only when a machine stored one in this block (record word 381 + 21 (t / 2) + (t & 1), rows 17 to 24)
     R0 = DM(_dk_track_word + 64);         // the live flag
     R0 = PASS R0;
@@ -617,6 +637,7 @@ _dl_nofx:
     R0 = 0x30D1A6;                        // word 48 (row 25, +0x44): the marker of a record that carries words 32 to 47; no other code writes it
     DM(549, I2) = R0;
 _dl_notw:
+#endif
     R0 = DM(_dk_rec);
     DM(360, I2) = R0;                     // word 30: the record of the block before
     R0 = I4;
@@ -861,3 +882,8 @@ _dl_xp_none:
 .PKDATA _dk_para, 116;
 // The stats window: 100 words and 4 private words (zeroed by the first window 3 write, never read before it).
 .PKBSS _dk_stats, 416;
+
+#ifdef DL_HEADER_REPLY
+// Last diagnostic word is at index 361. Dispatch also writes here between blocks.
+.PKDATA _dl_private, 1448;
+#endif

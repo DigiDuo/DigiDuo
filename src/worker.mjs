@@ -6,11 +6,11 @@ self.onmessage = async ({ data }) => {
   try {
     const packed = Uint8Array.from(atob(data.packed), c => c.charCodeAt(0));
     const recipe = await openRecipe(packed, RELEASE);
-    const { archive, digest, files } = await build(data.inputs, recipe, (value, label) =>
+    const { archive, digest, files, sounds } = await build(data.inputs, recipe, (value, label) =>
       self.postMessage({ value, label }),
     );
     if (digest !== RELEASE.archive) throw Error('Archive mismatch');
-    self.postMessage({ archive, files }, [archive.buffer]);
+    self.postMessage({ archive, files, sounds }, [archive.buffer, sounds.buffer]);
   } catch {
     // Never pass user-supplied data or local paths to the page.
     self.postMessage({ error: true });

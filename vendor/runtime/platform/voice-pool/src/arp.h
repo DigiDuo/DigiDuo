@@ -27,6 +27,17 @@ void arp_follow(unsigned t);
 void arp_default(arp_config *cfg);
 void vp_arp_open(unsigned track);
 
+static inline void arp_toggle(arp_config *a)
+{
+    a->mode = a->mode ? ARP_OFF : a->previous;
+}
+
+/* The DSP block clock runs at 1500 Hz. Unsigned subtraction handles wrap. */
+static inline int arp_held(uint32_t start, uint32_t now)
+{
+    return now - start >= 450; /* 300 ms */
+}
+
 typedef struct {
     int32_t left;
     uint16_t velocity;

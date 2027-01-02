@@ -2,6 +2,7 @@ import { openSession } from './connection.mjs';
 import { components, finish } from './finish.mjs';
 import { zip } from '../archive.mjs';
 
+import { verifiedLibrary } from './library.mjs';
 const el = selector => document.querySelector(selector);
 const button = el('#start'), status = el('#status'), bar = el('progress');
 const decode = value => Uint8Array.from(atob(value), c => c.charCodeAt(0));
@@ -42,6 +43,7 @@ button.onclick = async () => {
     const payload = JSON.parse(el('#payload').textContent);
     const files = payload.data.map((value,i) => ({name:PINS[i].name, data:decode(value)}));
     const plan = await components(files, PINS, decode(SAMPLE_WASM));
+    plan.sounds = await verifiedLibrary(decode(payload.sounds), SOUND_HASH);
     const loaded = await finish(connection.session, plan, progress, review);
     status.textContent = loaded ? 'Setup complete. Both sample banks verified and all five machines active.' : 'Cancelled before writing files.';
     button.hidden = Boolean(loaded);

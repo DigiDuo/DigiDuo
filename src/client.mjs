@@ -286,7 +286,7 @@ primary.onclick = async () => {
         scene.finish(() => {
           if (job !== token) return;
           showPercent(100);
-          window.DigiDuoUSB?.setFiles(data.files);
+          window.DigiDuoUSB?.setFiles(data.files, data.sounds);
           save.href = URL.createObjectURL(new Blob([data.archive], { type: 'application/zip' }));
           endJob('Build complete. Choose installation or download.');
         });

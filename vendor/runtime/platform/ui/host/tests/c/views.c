@@ -181,7 +181,7 @@ void vw_gone(uint32_t slot)
 }
 void vw_draw(uint32_t slot)
 {
-    dk_canvas c = {128, 64, 0, 0, 0, 0, 0};
+    dk_canvas c = {.width = 128, .height = 64};
     ui_views_draw(&pool, slot, &c);
 }
 int vw_key(uint32_t slot, uint32_t code, uint32_t flags)

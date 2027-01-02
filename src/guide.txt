@@ -14,7 +14,8 @@ Installation
    in USB MIDI mode, close other MIDI apps and click Finish setup. Allow MIDI
    access. Keep power, USB and the page connected until setup confirms success.
    Setup installs the menu, port, services, five machines and both @BANK@ sample
-   banks. It replaces the active machine selection. Save any backup offered.
+   banks, plus 427 Digitone II presets. Save any backup offered.
+   Keep the preset browser closed during setup.
    If interrupted, wait for startup and run setup again with the same ZIP.
    Never send this build to a Digitone II.
 3. Select a track and use FUNC + SRC to choose a machine. Use SRC with
@@ -27,10 +28,19 @@ same track to leave room for loud chords.
 MIDI channel assignments are project settings and
 are independent of voice allocation. Direct Jump and Tune Snap are included.
 
+Digitone II presets
+-------------------
+Setup uses free +Drive slots, starting in banks G and H. Existing sounds stay
+in place. PRESET/KIT > PRESET LOAD opens the browser. Press LEFT > SELECT BANK
+to choose a bank. FUNC + YES previews a sound. YES loads it with its machine.
+Two unsupported LFO routes are disabled. Sounds can differ. Restoring stock
+OS leaves the presets on the +Drive. They require DigiDuo.
+
 Arpeggiator
 -----------
-On any audio track, press TRK + KEYBOARD. YES toggles the arp. NO closes it.
-Select a track with TRIG 1–16. A–D set mode, speed, range and note length.
+Tap TRK + KEYBOARD to toggle. Hold to edit without toggling. NO closes it.
+Play notes with the trigs outside grid recording. TRK + TRIG changes tracks.
+A–D set mode, speed, range and note length.
 LEFT and RIGHT select a step. E changes pitch. DOWN mutes and UP restores
 the step. H sets the pattern length. FUNC + RECORD copies the arp,
 FUNC + STOP pastes it and FUNC + PLAY clears it.

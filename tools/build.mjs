@@ -18,6 +18,8 @@ if (!reference || flags.length !== (editor ? 2 : 0)) {
   throw Error('Expected CORE_ROOT DT_SYX DN_SYX REFERENCE_DIR [--with-control] [--editor EDITOR_SYX]');
 }
 await import('../tests/usb-update.mjs');
+await import('../tests/soundbanks.mjs');
+await import('../tests/library.mjs');
 const main = Buffer.from(transport(read(join(reference, 'DigiDuo.syx')), 20, catalog.layout).main);
 if (!main.includes(splash(root))) throw Error('Firmware splash does not match the release.');
 const marker = main.indexOf('DKIMGID1');
@@ -35,7 +37,7 @@ const files = [
     'archive',
     'banks',
     'client',
-    'presets',
+    'presets', 'native-sounds',
     'picker',
     'merge',
     'parts',
@@ -49,9 +51,9 @@ const files = [
     'syx',
     'worker',
   ].map((n) => 'src/' + n + '.mjs'),
-  ...['setup.html','prestage.mjs','setup.mjs','connection.mjs','finish.mjs','browser.mjs','install.mjs','restore.mjs','os.mjs','restart.mjs','site.mjs'].map(n => 'src/usb/' + n),
+  ...['setup.html','soundbanks.mjs','library.mjs','prestage.mjs','setup.mjs','connection.mjs','finish.mjs','browser.mjs','install.mjs','restore.mjs','os.mjs','restart.mjs','site.mjs'].map(n => 'src/usb/' + n),
   'tests/usb-update.mjs',
-  'tests/presets.mjs',
+  'tests/presets.mjs', 'tests/native-sounds.mjs', 'tests/library.mjs', 'tests/soundbanks.mjs',
   'tests/arp.c',
   'tools/register-image.mjs',
   'tools/setup.mjs',

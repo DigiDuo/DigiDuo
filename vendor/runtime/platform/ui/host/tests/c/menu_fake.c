@@ -451,7 +451,7 @@ int32_t dk_app_settings_get(const char *key, uint8_t *out, uint32_t cap)
         memcpy(out, fk.reserve_key, 16);
         return 16;
     }
-    if (strcmp(key, PARA_KEY) == 0 && fk.para_saved) {
+    if (strcmp(key, "voice/para") == 0 && fk.para_saved) {
         if (cap < 16)
             return -67;
         memcpy(out, fk.para_key, 16);
@@ -568,11 +568,7 @@ void fk_reset(void)
     g_voices_ctl = 0;
     g_voices_read = 0;
     g_voices = 0;
-    g_para = g_analog = g_vcm = g_vcm_list = g_voices_list = 0;
-    g_voices_track = 0;
-    memset(DK_PARA, 0, sizeof DK_PARA);
-    memset(DK_ANALOG, 0, sizeof DK_ANALOG);
-    memset(DK_VCM, 0, sizeof DK_VCM);
+    g_arp = 0;
     settings_runs = settings_acts = 0;
     fk.arena_free = 512 * 1024;
     stock_fn = 0;

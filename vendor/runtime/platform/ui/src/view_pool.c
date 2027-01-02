@@ -1,5 +1,6 @@
 /* The pool of module screens (view_pool.h). Pure logic over the `ui_view_fw` interface. */
 #include "view_pool.h"
+#include "dk_ui_core.h"
 
 #define HANDLE_BITS 8u
 
@@ -43,7 +44,7 @@ static void close_deferred(void *ctx, uint32_t slot);
 static int push_slot(ui_views *p, uint32_t slot)
 {
     ui_view *v = &p->v[slot];
-    v->fw_view = p->fw->push(p->fw->fw, slot, (v->desc.flags & DK_UI_VIEW_OVERLAY) != 0);
+    v->fw_view = p->fw->push(p->fw->fw, slot, v->desc.flags != 0);
     if (!v->fw_view) {
         v->state = UI_VIEW_FREE;
         clear_desc(v);
@@ -58,7 +59,7 @@ uintptr_t ui_views_open(ui_views *p, uintptr_t owner, const dk_ui_view_desc *d)
 {
     uint32_t slot;
     ui_view *v = 0;
-    if (!d || !d->draw || (d->flags & ~(uint32_t)DK_UI_VIEW_OVERLAY))
+    if (!d || !d->draw || (d->flags != 0 && d->flags != DK_UI_VIEW_OVERLAY && d->flags != DK_UI_KEY_OVERLAY))
         return 0;
     for (slot = 0; slot < DK_UI_VIEWS; slot++)
         if (p->v[slot].state == UI_VIEW_FREE) {

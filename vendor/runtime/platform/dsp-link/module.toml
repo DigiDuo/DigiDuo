@@ -27,11 +27,23 @@ uses = ["DL_AREA_BYTES", "DL_AREA_WORDS", "DL_TAIL_OFF", "DL_TAIL_WORDS"]
 kind = "c-shared"
 path = "build/gen/dl-limits.h"
 
-# ColdFire: the hook on the frame sender and the sender's state (both devices; the anchors differ per device).
+# ColdFire: the hook on the frame sender and the sender's state (the DT2 object uses the header reply protocol).
+[[object]]
+path = "build/dsp-link-cf-dt2.dko.json"
+sources = ["src/cf/dt2.c", "src/cf/tramp.s"]
+place = "cf.expansion"
+devices = ["dt2"]
+
+[object.externs]
+dl_stock_send = "cf.link.fn.frame"
+dl_tx_lit = "cf.link.site.tx_queue_lit"
+dl_rec_lit = "cf.link.site.reply_copy_lit"
+
 [[object]]
 path = "build/dsp-link-cf.dko.json"
 sources = ["src/cf/dsp-link.c", "src/cf/tramp.s"]
 place = "cf.expansion"
+devices = ["dn2"]
 
 [object.externs]
 dl_stock_send = "cf.link.fn.frame"

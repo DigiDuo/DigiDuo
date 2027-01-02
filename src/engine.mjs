@@ -2,6 +2,7 @@
 // worker. The worker only accepts the two pinned stock releases.
 import { identify, inflate, sha256, zip } from './archive.mjs';
 import { transport, assemble } from './syx.mjs';
+import { nativeSounds } from './native-sounds.mjs';
 import { graphics } from './graphics.mjs';
 import { wav, oscillators, transients } from './banks.mjs';
 
@@ -82,7 +83,16 @@ export async function verifyFiles(data, expected) {
   );
 }
 
-export async function bundle(files, notes) {
+export function presetBank(dt, dn) {
+  const records = nativeSounds(dt, dn);
+  if (records.length !== 427 || records.some(r => r.length !== 0x45a))
+    throw Error('Incomplete preset bank');
+  const bank = new Uint8Array(records.length * 0x45a);
+  records.forEach((record, i) => bank.set(record, i * 0x45a));
+  return bank;
+}
+
+export async function bundle(files, notes, sounds) {
   const entries = files.map(file => ({ ...file }));
   for (const name of ['README.txt', 'LICENSE', 'NOTICE']) {
     if (!notes[name]) throw Error('Incomplete documentation');
@@ -96,13 +106,14 @@ export async function bundle(files, notes) {
   }
   if (notes.setup) {
     // Only the verified +Drive payload goes into the offline setup page.
-    const data = files.slice(1).map(({data}) => {
+    function encode(data) {
       let binary = '';
       for (let i = 0; i < data.length; i += 8192)
         binary += String.fromCharCode(...data.subarray(i, i + 8192));
       return btoa(binary);
-    });
-    const html = new TextEncoder().encode(notes.setup.replace('@@DATA@@', JSON.stringify({data})));
+    }
+    const payload = {data: files.slice(1).map(file => encode(file.data)), sounds: encode(sounds)};
+    const html = new TextEncoder().encode(notes.setup.replace('@@DATA@@', JSON.stringify(payload)));
     entries.splice(1, 0, {name:'Finish DigiDuo Setup.html', data:html, sha256:await sha256(html)});
   }
   const sums = entries.map((f) => f.sha256 + '  ' + f.name + '\n').join('');
@@ -145,8 +156,11 @@ export async function build(inputs, recipe, progress = () => {}) {
   );
   progress(94, 'Verifying all 12 files');
   const files = await verifyFiles([firmware, ...modules, ...banks], manifest.files);
+  progress(96, 'Converting 427 Digitone II presets');
+  const sounds = presetBank(dt.main, dn.main);
+  if (await sha256(sounds) !== manifest.soundHash) throw Error('Preset verification failed');
   progress(98, 'Checking the finished ZIP');
-  const archive = await bundle(files, manifest.notes);
+  const archive = await bundle(files, manifest.notes, sounds);
   const digest = await sha256(archive);
-  return { files, archive, digest };
+  return { files, archive, digest, sounds };
 }
