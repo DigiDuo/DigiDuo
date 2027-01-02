@@ -74,11 +74,11 @@ static inline int chord_key(int root, int scale, int fold, int octave, int trig)
         const int32_t (*keys)[16] = (const int32_t (*)[16])0x40224fc4;
         offset = keys[scale + 1][trig];
     } else {
-        const int8_t (*keys)[12] = (const int8_t (*)[12])
+        const int8_t (*keys)[8] = (const int8_t (*)[8])
             (uintptr_t)(trig < 8 ? 0x40224ab1 : 0x40224a51);
-        offset = keys[trig & 7][root];
+        offset = keys[root][trig & 7];
         int degree = offset < 0 ? offset + 12 : offset == 12 ? 0 : offset;
-        if (offset == -2 || !(chord_mask(scale) & (1u << degree)))
+        if (offset < -1 || offset > 12 || !(chord_mask(scale) & (1u << degree)))
             return -1;
     }
     int note = base + offset;

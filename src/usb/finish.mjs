@@ -41,8 +41,8 @@ function check(ok, message) {
   if (!ok) throw Error(message);
 }
 
-export const currentImage = '442426e627dfb35f';
-export const priorImages = ['39c41d0c221ca5ab', '6a525d1ea28d41b7', '045ff1439b27132d', '699c52b7285948c3', 'be9b356cfcb02c62', '91307208fd32dc8e', '389baf6aa70a62f1', 'b1e94130f1026523', 'fc112a71c5dcc0d0', '7be58ba7d88b90d5', '19116c260e58af58', '519d3d8c413a4c7b', '24db7aa837cf40c0', 'd3972e27f6e5dfd6', '66bf67b835cc7f49', '01f955ba3a2f4ce3', '53c9a3b24c422937', 'fca9b2d3a417daec', '0384f5c0d3d49c3e', '3c9ca53d7082bd92', '458ede948240bc18', '2e10bd6e411a9dc0', '65a06c2ebfe02f1d', '109e53357f483acd', 'ad0e491d5ab8d290', 'e8aa508bdf4b1724', 'ec8ad796ded4a4a0', 'cb7480a7ae35a4fa', '3c1d0251694ddaa7'];
+export const currentImage = 'e68838f822df5888';
+export const priorImages = ['94b158087ec654a0', '442426e627dfb35f', 'bea3813c96d11141', '39c41d0c221ca5ab', '6a525d1ea28d41b7', '045ff1439b27132d', '699c52b7285948c3', 'be9b356cfcb02c62', '91307208fd32dc8e', '389baf6aa70a62f1', 'b1e94130f1026523', 'fc112a71c5dcc0d0', '7be58ba7d88b90d5', '19116c260e58af58', '519d3d8c413a4c7b', '24db7aa837cf40c0', 'd3972e27f6e5dfd6', '66bf67b835cc7f49', '01f955ba3a2f4ce3', '53c9a3b24c422937', 'fca9b2d3a417daec', '0384f5c0d3d49c3e', '3c9ca53d7082bd92', '458ede948240bc18', '2e10bd6e411a9dc0', '65a06c2ebfe02f1d', '109e53357f483acd', 'ad0e491d5ab8d290', 'e8aa508bdf4b1724', 'ec8ad796ded4a4a0', 'cb7480a7ae35a4fa', '3c1d0251694ddaa7'];
 function runtime(info, allowPrevious = false) {
   check(
     info.port === 'dt2' &&

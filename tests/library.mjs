@@ -47,6 +47,17 @@ await run();
 assert.equal(writes, 427);
 assert.equal(slots.get(6 * 256), user);
 sounds.forEach((sound, i) => assert.deepEqual(slots.get(6 * 256 + 1 + i), sound));
+// A transient empty index at boot must not duplicate the library.
+let loading = true;
+await fillBanks({
+  ...store,
+  async list(bank) {
+    const rows = await store.list(bank);
+    return loading ? rows.map(row => ({...row, exists: false})) : rows;
+  },
+  async write() { assert.fail('Unexpected preset write after restart'); },
+}, sounds, () => {}, 1, async () => { loading = false; });
+assert(!loading);
 slots.clear();
 await assert.rejects(run({...store, read: async () => user}), /verification failed/);
 assert.equal(slots.size, 1);

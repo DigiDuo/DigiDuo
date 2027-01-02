@@ -4,7 +4,7 @@ DigiDuo adds four Digitone II synth machines to the Digitakt II.
 
 [Open the firmware builder](https://digiduo.github.io/DigiDuo/)
 
-## What’s new in 0.1.5 (local preview)
+## What’s new in 0.1.5
 
 - Play chords with one trig, with or without the arp.
 - Learn and recall up to 16 chords per pattern.
@@ -15,7 +15,7 @@ DigiDuo adds four Digitone II synth machines to the Digitakt II.
 
 - In keyboard mode, use **KB + YES** to toggle chords. With a scale selected, trigs 1–8 choose shapes and the bottom row plays one octave. Chromatic mode uses the piano layout.
 - On the Chords page, press **FUNC + YES** to learn. Play notes, then use **FUNC + YES** to preview or **FUNC + NO** to clear. Press **YES**, select a trig and press **YES** again to save.
-- In Memory mode all 16 trigs recall chords. Slots are stored on this device by project slot, name and pattern. They share the settings store. Renaming a project or using Save As selects a different bank.
+- In Memory mode all 16 trigs recall chords. Slots are stored on this device by project slot, name and pattern. Unsaved projects share a separate bank per pattern. Renaming a project or using Save As selects a different bank.
 
 **Arpeggiator** — Tap **TRK + KEYBOARD** to toggle the arp. Hold the same combination to edit it without changing playback. Press **NO** to close or press a page key such as **SRC** to go there directly.
 

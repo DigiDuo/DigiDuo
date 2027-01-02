@@ -30,7 +30,9 @@ static int chord_bank_key(char *key)
         return 0;
     uint32_t pattern = *(volatile uint32_t *)(uintptr_t)(obj + 0x138);
     uint8_t project = *(volatile uint8_t *)0x4099d5c5;
-    if (project >= 128 || pattern >= 128)
+    /* Stock returns -1 for a project without a saved slot. Reserve ff
+       for its scratch banks, separate from all numbered projects. */
+    if ((project >= 128 && project != 255) || pattern >= 128)
         return 0;
     const volatile uint8_t *name = (const volatile uint8_t *)0x41776ca8;
     static const char hex[] = "0123456789abcdef";
@@ -39,7 +41,7 @@ static int chord_bank_key(char *key)
     key[2] = '1';
     key[3] = '/';
     for (unsigned i = 0; i < 18; i++) {
-        unsigned byte = i == 0 ? project : i == 1 ? pattern : name[i - 2];
+        unsigned byte = i == 0 ? project : i == 1 ? pattern : project == 255 ? 0 : name[i - 2];
         key[4 + 2 * i] = hex[byte >> 4];
         key[5 + 2 * i] = hex[byte & 15];
     }

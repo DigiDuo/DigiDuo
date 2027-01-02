@@ -14,10 +14,10 @@ export async function verifiedLibrary(data, hash) {
 }
 
 export async function installLibrary(session, sounds, progress) {
-  return fillBanks(new SoundBanks(session), sounds, progress);
+  return fillBanks(new SoundBanks(session), sounds, progress, 6);
 }
 
-export async function fillBanks(store, sounds, progress) {
+export async function fillBanks(store, sounds, progress, retries = 0, pause = ms => new Promise(resolve => setTimeout(resolve, ms))) {
   const byName = new Map(), free = [];
   const decoder = new TextDecoder('windows-1252');
   // ListData exposes only 15 bytes even for a 16-byte name.
@@ -44,6 +44,13 @@ export async function fillBanks(store, sounds, progress) {
       const match = candidates.find(sound => missing.has(sound) && same(sound, existing));
       if (match) missing.delete(match);
     }
+  }
+  // After a restart the DT2 can report all 2,048 slots empty while
+  // loading its index. Discard that snapshot before planning any writes.
+  if (free.length === order.length * 256 && retries > 0) {
+    progress('Waiting for the preset browser');
+    await pause(3000);
+    return fillBanks(store, sounds, progress, retries - 1, pause);
   }
   if (missing.size > free.length)
     throw Error('Free ' + (missing.size - free.length) + ' more +Drive preset slots and try again.');
