@@ -72,6 +72,7 @@ export function page(manifest, packed, pin, exact) {
   const digest = ({ name, sha256 }) => '<div class="digest">' + name + '<code>' + sha256 + '</code></div>';
   const legal = name => readFileSync(name, 'utf8').replaceAll('&', '&amp;').replaceAll('<', '&lt;');
   const values = {
+    FAVICON: 'data:image/svg+xml;base64,' + readFileSync('src/images/DigiDuo.svg').toString('base64'),
     LICENCE: legal('LICENSE'),
     NOTICE: legal('NOTICE'),
     TITLE: manifest.editor ? ' · Chord editor preview' : '',

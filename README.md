@@ -1,10 +1,18 @@
-# DigiDuo 0.1.4 (local preview)
+# DigiDuo 0.1.4
 
 DigiDuo adds four Digitone II synth machines to the Digitakt II.
 
-## Try the 0.1.4 preview
+[Open the firmware builder](https://digiduo.github.io/DigiDuo/)
 
-Open the local `index.html` in desktop Chrome. The public builder still serves 0.1.3.
+## What’s new in 0.1.4
+
+- Added an arpeggiator to all audio machines, including XFade. Switching from OneShot to Wavetone keeps the arp running.
+- Added 427 Digitone II presets to the Digitakt II preset browser. Setup uses free slots and skips identical sounds.
+- Moved DSP diagnostics out of the Overbridge audio stream. This eliminated the static source in the emulator.
+
+**Use USB MIDI mode for now.** Overbridge recording in Ableton and the reported safe-mode fault remain unverified on hardware.
+
+## Quick start
 
 **Arpeggiator** — Tap **TRK + KEYBOARD** to toggle the arp. Hold the same combination to edit it without changing playback. Press **NO** to close or press a page key such as **SRC** to go there directly.
 
@@ -19,15 +27,6 @@ The four synths store arp settings with compatible DigiDuo presets. Stock audio 
 
 Keep the preset browser closed during setup. If interrupted, run setup again. Existing sounds are preserved, including when you restore stock OS. The synth presets require DigiDuo.
 
-**Overbridge** — This preview moves DSP diagnostics out of the multitrack audio stream. Hardware recording and safe-mode recovery remain unverified. Use USB MIDI only for now.
-
-## What’s new in 0.1.3
-
-- Fixed a parameter lock that could repeat two steps later.
-- Fixed a rapid track switch that could send the last knob turn to other synth tracks.
-- Reduced processing during knob turns and skipped unnecessary sample reads when loading projects.
-- Added a Feedback link to the [firmware builder](https://digiduo.github.io/DigiDuo/).
-
 ## What’s included
 
 - **FM Tone, FM Drum, Wavetone and Swarmer** from the Digitone II
@@ -39,9 +38,9 @@ Keep the preset browser closed during setup. If interrupted, run setup again. Ex
 
 **Experimental firmware for Digitakt II only.** Installation can damage your device or erase data. Back up your projects and samples first.
 
-For a first install, start with stock Digitakt II OS 1.17.
+For a first install, start with stock Digitakt II OS 1.17. To update DigiDuo, follow the same steps below. You can update directly from 0.1.0 through 0.1.3.
 
-1. Open this preview’s local `index.html` in desktop Chrome.
+1. Open the [firmware builder](https://digiduo.github.io/DigiDuo/) in desktop Chrome.
 2. Select your original **Digitakt II OS 1.17** and **Digitone II OS 1.12** files. Click **Merge**. Both files stay in your browser.
 3. Connect your Digitakt II in USB MIDI mode. Close other MIDI apps and click **Install via USB**. Allow MIDI access and press **YES** on the Digitakt II if prompted.
 

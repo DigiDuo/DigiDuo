@@ -67,9 +67,9 @@ void arp_follow(unsigned t)
 {
     volatile uint8_t *p = preset_slot(t);
     arp_config cfg;
-    if (!p) {
-        arp_copy(&cfg, &fallback[t], sizeof cfg);
-    } else if (p[0] == 'A' && p[1] == 'R' && p[2] == 'P' && p[3] == '1') {
+    /* Selecting a synth creates DKX1 before any arp is saved. Keep the
+       track settings until an explicit preset (including OFF) overrides them. */
+    if (p && p[0] == 'A' && p[1] == 'R' && p[2] == 'P' && p[3] == '1') {
         uint8_t *bytes = (uint8_t *)&cfg;
         for (unsigned i = 0; i < 3; i++)
             for (unsigned j = 0; j < 8; j++)
@@ -77,7 +77,7 @@ void arp_follow(unsigned t)
         if (!valid(&cfg))
             arp_default(&cfg);
     } else {
-        arp_default(&cfg);
+        arp_copy(&cfg, &fallback[t], sizeof cfg);
     }
     arp_copy(&arp_play[t], &cfg, sizeof cfg);
 }

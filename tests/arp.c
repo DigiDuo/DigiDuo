@@ -36,6 +36,20 @@ static void storage(void)
         assert(stock[0x140 + i] == 123);
     arp_init(stored);
     assert(vp_arp[0].mode == ARP_UP);
+    /* OneShot -> fresh Wavetone, then load a preset with arp explicitly off. */
+    stock[0xa2] = 18;
+    memcpy(stock + 0x140, "DKX1\022", 5);
+    arp_follow(0);
+    assert(arp_play[0].mode == ARP_UP);
+    arp_load();
+    assert(vp_arp[0].mode == ARP_UP);
+    arp_toggle(&vp_arp[0]);
+    arp_save();
+    arp_load();
+    assert(!vp_arp[0].mode);
+    stock[0xa2] = 0;
+    arp_follow(0);
+    assert(arp_play[0].mode == ARP_UP);
     /* A synth config follows the preset, not the track. */
     uint8_t *s = stock + 0x450;
     s[0xa2] = 17;

@@ -65,6 +65,7 @@ const files = [
   'src/oled.rs',
   'src/page.html',
   'src/features.html',
+  'src/images/DigiDuo.svg',
   'src/images/DT2.svg',
   'src/images/DN2.svg',
   'src/palette.css',
