@@ -1,6 +1,13 @@
-# DigiDuo 0.1.2
+# DigiDuo 0.1.3
 
 DigiDuo adds four Digitone II synth machines to the Digitakt II.
+
+## What’s new in 0.1.3
+
+- Fixed a parameter lock that could repeat two steps later.
+- Fixed a rapid track switch that could send the last knob turn to other synth tracks.
+- Reduced processing during knob turns and skipped unnecessary sample reads when loading projects.
+- Added a Feedback link to the [firmware builder](https://digiduo.github.io/DigiDuo/).
 
 ## What’s included
 
@@ -15,7 +22,7 @@ DigiDuo adds four Digitone II synth machines to the Digitakt II.
 
 For a first install, start with stock Digitakt II OS 1.17.
 
-1. Download `index.html` from this repository and open it in desktop Chrome.
+1. Open the [firmware builder](https://digiduo.github.io/DigiDuo/) in desktop Chrome.
 2. Select your original **Digitakt II OS 1.17** and **Digitone II OS 1.12** files. Click **Merge**. Both files stay in your browser.
 3. Connect your Digitakt II in USB MIDI mode. Close other MIDI apps and click **Install via USB**. Allow MIDI access and press **YES** on the Digitakt II if prompted.
 

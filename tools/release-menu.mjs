@@ -55,7 +55,7 @@ static void voices_step(void *ctx, int32_t step)
   if (/DK_(PARA|ANALOG|VCM)|g_(para|analog|vcm)\b|voice\/(para|analog|vcm)|voices_list|voices_pick/.test(src))
     throw Error('Unexpected development controls in release menu');
   // Preserve the upstream runtime diagnostics below the scrollable credits.
-  omit('    arow(m, "DIGIKIT 0.1.0");', '    DkrtStatus st;\n    dkrt_status(&st);\n    read_boot();', `    arow(m, "DIGIDUO v0.1.2");
+  omit('    arow(m, "DIGIKIT 0.1.0");', '    DkrtStatus st;\n    dkrt_status(&st);\n    read_boot();', `    arow(m, "DIGIDUO v0.1.3");
     arow(m, "Modified build");
     arow(m, "2026-12-29");
     arow(m, "Derived from");

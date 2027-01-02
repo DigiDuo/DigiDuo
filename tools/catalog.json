@@ -15,12 +15,12 @@
     {
       "name": "DigiDuo.syx",
       "size": 2031520,
-      "sha256": "e6187e65d3d744b2eec32971d2d2b154d9670777d2acef90e17e0aeb0b8f88de"
+      "sha256": "87e5212fb096dda08bc0fe0f60e40d8c8202254027801ddc628c166525a8592c"
     },
     {
       "name": "system.dksp",
       "size": 244140,
-      "sha256": "723db545d89a63925bc3bc6e961ef46ed2a748fa00da370c16748f3c62d1a0b5"
+      "sha256": "0e477220bcc41ba912e43b41a117d61e95d3858a015a5dac2fef2242d7e262b5"
     },
     {
       "name": "ports/dt2-1.17.dkport",
