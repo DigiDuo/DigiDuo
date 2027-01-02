@@ -416,6 +416,7 @@ static int32_t filtered_delta(uint32_t knob, int32_t count)
 }
 
 #include "arp-view.h"
+#include "chord-view.h"
 
 static void turn(void *arg, uint32_t knob, int32_t count)
 {
@@ -471,17 +472,23 @@ static void ed_poll(void)
 {
     uint32_t ui = vp_ed_ui_states();
     uint32_t kb = BYTE(vp_ed_key_down(DK_KEY_KEYBOARD));
-    if (!arp_view && arp_keyboard)
+    chord_bank_refresh();
+    if (chords.mode || ch_page) ch_sync();
+    if (!arp_view && !ch_page && arp_keyboard)
         arp_restore_keyboard();
-    if (g_view) {
+    if (ch_page || ch_capture) {
+        ch_poll(ui, kb);
+    } else if (g_view) {
         if (vp_ed_held_step(ui) != g_step)
             dk_ui_view_close(g_view);
     } else if (arp_view || arp_pending || (kb && !g_kb && ui && BYTE(vp_ed_key_down(DK_KEY_TRK)))) {
         arp_shortcut(ui, kb);
-    } else if (kb && !g_kb && ui && BYTE(vp_ed_grid_rec(ui))) {
+    } else if (kb && !g_kb && ui && BYTE(vp_ed_grid_rec(ui)) && !BYTE(vp_ed_key_down(DK_KEY_FUNC))) {
         int32_t s = vp_ed_held_step(ui);
         if (s >= 0)
             ed_open(ui, s);
+    } else if (ui) {
+        ch_poll(ui,kb);
     }
     g_kb = kb;
 }

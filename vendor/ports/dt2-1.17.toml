@@ -4878,6 +4878,16 @@ mark = "D"
 rule = "fw/voice:cf_ptr"
 
 [[anchor]]
+name = "cf.voice.fn.chord_key"
+cpu = "cf"
+kind = "code"
+addr = 0x40038ed4
+len = 4
+sha256 = "e6678488dd6c64d90aa925468b895962a1480da1c720524cd7e57d31d558af4c"
+mark = "D"
+rule = "fw/voice:cf_words"
+
+[[anchor]]
 name = "cf.voice.fn.len_set_all"
 cpu = "cf"
 kind = "code"
@@ -5026,6 +5036,16 @@ len = 4
 sha256 = "f467eea18c7c737d4ccb9cf58c66adb26f524f460267d95fe322a0cf1b687ccc"
 mark = "D"
 rule = "fw/voice:cf_func"
+
+[[anchor]]
+name = "cf.voice.site.chord_key"
+cpu = "cf"
+kind = "code"
+addr = 0x4005e06e
+len = 6
+sha256 = "2356e7ac7aaf3fcfb680de17d6e0096a9715a198504567ba533d446d756013f5"
+mark = "D"
+rule = "fw/voice:cf_words"
 
 [[anchor]]
 name = "cf.voice.site.event"
@@ -6750,6 +6770,12 @@ name = "cf.view.hook.ui_loop"
 site = "cf.view.site.ui_loop"
 mode = "retarget"
 clobbers = ["ccr"]
+
+[[hook]]
+name = "cf.voice.hook.chord_key"
+site = "cf.voice.site.chord_key"
+mode = "retarget"
+clobbers = ["d0", "d1", "a0", "a1", "ccr"]
 
 [[hook]]
 name = "cf.voice.hook.event"

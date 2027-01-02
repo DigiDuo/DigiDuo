@@ -7,6 +7,7 @@
 #pragma GCC optimize("no-jump-tables", "no-tree-loop-distribute-patterns")
 
 #include "arp-store.h"
+#include "chord.h"
 
 /* Key 0..15: the VOICES of that track; val 0 sets DYN, 1..16 reserves that many voices unless the other tracks' reservations and it would be
    over 16, another value changes nothing; returns the old value (0 DYN, 1 to 16). Key 16..31: the PARA of
@@ -19,6 +20,10 @@ void vp_edit_start(
 uint32_t voice_pool_ctl(uint32_t key, uint32_t val)
 {
     vp_edit_start();
+    if (key == 82) {
+        chord_bank_bind(val);
+        return 0;
+    }
     if (key == 80) {
         vp_arp_open(16); /* use the active track */
         return 0;

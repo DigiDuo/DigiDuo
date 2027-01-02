@@ -1,4 +1,4 @@
-DigiDuo v0.1.4 | Digitakt II OS 1.17
+DigiDuo v0.1.5 | Digitakt II OS 1.17
 Experimental. Back up projects and samples and keep the stock recovery image.
 Keep the generated files private. Use only the matching components in this ZIP.
 The main OS update leaves the bootloader unchanged.
@@ -8,7 +8,7 @@ Firmware SHA-256 @FIRMWARE@
 
 Installation
 ------------
-1. Extract the ZIP. Load DigiDuo Firmware v0.1.4.syx onto your Digitakt II as
+1. Extract the ZIP. Load DigiDuo Firmware v0.1.5.syx onto your Digitakt II as
    usual. Wait for startup. “Core only” is expected on a clean installation.
 2. Open Finish DigiDuo Setup.html in desktop Chrome. Connect your Digitakt II
    in USB MIDI mode, close other MIDI apps and click Finish setup. Allow MIDI
@@ -35,6 +35,14 @@ in place. PRESET/KIT > PRESET LOAD opens the browser. Press LEFT > SELECT BANK
 to choose a bank. FUNC + YES previews a sound. YES loads it with its machine.
 Two unsupported LFO routes are disabled. Sounds can differ. Restoring stock
 OS leaves the presets on the +Drive. They require DigiDuo.
+
+Chords
+------
+Hold FUNC and tap KEYBOARD twice. A selects the mode. B selects shape,
+C bass, D center, E root and F scale. KB + YES toggles chords.
+In Chords press FUNC + YES to learn. Play notes, press YES, choose a
+trig and press YES to save. Memory uses device settings by project slot,
+project name and pattern. It does not travel with the project.
 
 Arpeggiator
 -----------

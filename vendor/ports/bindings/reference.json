@@ -23228,6 +23228,55 @@
       "at": {
         "dt2-1.17": [
           {
+            "addr": "0x4005e06e"
+          }
+        ]
+      },
+      "bindings": {
+        "c": "dk_fw_voice_chord_key_hook",
+        "gas": "dk_fw_voice_chord_key_hook",
+        "rust": "dkfw::voice::ChordKeyHook"
+      },
+      "cpu": "cf",
+      "devices": [
+        "dt2"
+      ],
+      "doc": "Override pitch for a keyboard trig before recording and live playback.",
+      "file": "devices/fw/voice.toml",
+      "handler": {
+        "args": [
+          "sp+4",
+          "sp+8",
+          "sp+12"
+        ],
+        "sig": "u32 (void *view, void *notes, i32 trig)"
+      },
+      "kind": "hook",
+      "mark": "D",
+      "mode": "retarget",
+      "name": "cf.voice.hook.chord_key",
+      "regs": {
+        "clobbers": [
+          "d0",
+          "d1",
+          "a0",
+          "a1",
+          "ccr"
+        ],
+        "in": []
+      },
+      "sig": "u32 (void *view, void *notes, i32 trig)",
+      "site": "cf.voice.site.chord_key",
+      "subsystem": "voice",
+      "users": [
+        "core/voice-pool"
+      ],
+      "was": []
+    },
+    {
+      "at": {
+        "dt2-1.17": [
+          {
             "addr": "0x4002dffe"
           }
         ]
@@ -31044,7 +31093,7 @@
       "name": "view"
     },
     {
-      "count": 31,
+      "count": 32,
       "cpu": "cf",
       "file": "devices/fw/voice.toml",
       "meaning": "the block interrupt's note gates and the block frame's track slots (voice allocation)",

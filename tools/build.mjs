@@ -54,7 +54,7 @@ const files = [
   ...['setup.html','soundbanks.mjs','library.mjs','prestage.mjs','setup.mjs','connection.mjs','finish.mjs','browser.mjs','install.mjs','restore.mjs','os.mjs','restart.mjs','site.mjs'].map(n => 'src/usb/' + n),
   'tests/usb-update.mjs',
   'tests/presets.mjs', 'tests/native-sounds.mjs', 'tests/library.mjs', 'tests/soundbanks.mjs',
-  'tests/arp.c',
+  'tests/arp.c', 'tests/chord.c', 'tests/chord-live.c',
   'tools/register-image.mjs',
   'tools/setup.mjs',
   'tools/maintenance.json',

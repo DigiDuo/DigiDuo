@@ -8,6 +8,8 @@
 
 /* The note length table (s32 x 129): a trig's amp and filter length counters start at word len + 1 (len 0..127 from the note entry, else the track's +0x481); the block interrupt's `lea table,a1`. */
 extern const uint8_t dk_fw_voice_len_table __asm__("cf.voice.data.len_table");
+/* Override pitch for a keyboard trig before recording and live playback. */
+typedef uint32_t dk_fw_voice_chord_key_hook(void *view, void *notes, int32_t trig);
 /* The resize of a step's list before a NOTn edit: a module may keep a longer list (call vec_resize to pad). */
 typedef void dk_fw_voice_not_resize_hook(void *vec, uint32_t n, const void *fill);
 /* The resize of a step's list before a relative NOT1 edit: a module may keep a longer list (call vec_resize to pad). */

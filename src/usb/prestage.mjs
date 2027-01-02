@@ -1,4 +1,4 @@
-// Use only with the paired DigiDuo 0.1.4 first-boot importer.
+// Use only with the paired DigiDuo 0.1.5 first-boot importer.
 // Store the nine files as a single native mono sample. A byte becomes a signed
 // 16-bit frame in [-128,127], so previewing the temporary file stays quiet.
 export const setupPath = '/TKT/SETUP-V1';

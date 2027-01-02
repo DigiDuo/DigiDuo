@@ -574,3 +574,36 @@ devices = ["dt2"]
 mark = "D"
 users = ["core/voice-pool"]
 doc = "Leave a live synth burst queued when this block already has its share. Otherwise redo the event type comparison."
+
+[[site]]
+name = "cf.voice.site.chord_key"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_words", as = "code", words = [0x4e952f0b, 0x486effd4, 0x2f004eb9, 0x40038ed4, 0x4fef000c, 0x16006616], offset = 10, len = 6 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "Physical keyboard trig to note vector. Excludes the LED renderer and external MIDI."
+
+[[hook]]
+name = "cf.voice.hook.chord_key"
+site = "cf.voice.site.chord_key"
+cpu = "cf"
+mode = "retarget"
+regs = { in = [], clobbers = ["d0", "d1", "a0", "a1", "ccr"] }
+handler = { sig = "u32 (void *view, void *notes, i32 trig)", args = ["sp+4", "sp+8", "sp+12"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/voice-pool"]
+doc = "Override pitch for a keyboard trig before recording and live playback."
+
+[[fn]]
+name = "cf.voice.fn.chord_key"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+sig = "u32 (void *view, void *notes, i32 trig)"
+rule = { kind = "cf_words", as = "code", words = [0x4e56ffe0, 0x48d73c1c, 0x262e0010, 0x246e000c, 0x4eb94019, 0x8b7e2f00], offset = 0, len = 4 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "Stock KeyboardView mapping of one physical trig to a playable note."

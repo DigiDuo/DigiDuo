@@ -774,6 +774,7 @@ static void voices_load(void)
         static uint16_t config[16 * 12]; /* 16 ARP1 records, 24 bytes each */
         int loaded = dk_app_settings_get("voice/arp1", (uint8_t *)config, sizeof config);
         DK_CALL_VOICES(g_voices_ctl, 81, loaded == sizeof config ? (uint32_t)(uintptr_t)config : 0);
+        DK_CALL_VOICES(g_voices_ctl, 82, (uint32_t)(uintptr_t)dk_app_settings_get);
     }
     /* The allocation prototype starts from DYN. Only restore a valid complete plan. */
     uint8_t v[16] = {0};
@@ -913,7 +914,7 @@ static void fill_about(dk_ui_menu *m, void *ctx)
     /* the per-module TRACE tag reads the scan of the store: scan once when MODULES has not (a later scan of MODULES resets its ticks, so not again here) */
     if (STORE == 0)
         scan_store();
-    arow(m, "DIGIDUO v0.1.4");
+    arow(m, "DIGIDUO v0.1.5");
     arow(m, "Modified build");
     arow(m, "2026-12-29");
     arow(m, "Derived from");

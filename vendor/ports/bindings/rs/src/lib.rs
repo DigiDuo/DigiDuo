@@ -1315,6 +1315,9 @@ pub mod voice {
         pub static LEN_TABLE: u8;
     }
 
+    /// Override pitch for a keyboard trig before recording and live playback.
+    pub type ChordKeyHook = unsafe extern "C" fn(view: *mut core::ffi::c_void, notes: *mut core::ffi::c_void, trig: i32) -> u32;
+
     /// The resize of a step's list before a NOTn edit: a module may keep a longer list (call vec_resize to pad).
     pub type NotResizeHook = unsafe extern "C" fn(vec: *mut core::ffi::c_void, n: u32, fill: *const core::ffi::c_void);
 

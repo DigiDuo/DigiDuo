@@ -102,7 +102,7 @@ export async function bundle(files, notes, sounds) {
   for (const entry of entries) {
     const path = entry.name.replace(/^modules\//, 'modules/machine/tkt-')
       .replace(/^system\.dksp$/, 'digikit/system.dksp');
-    entry.name = path === 'DigiDuo.syx' ? 'DigiDuo Firmware v0.1.4.syx' : 'Components/' + path;
+    entry.name = path === 'DigiDuo.syx' ? 'DigiDuo Firmware v0.1.5.syx' : 'Components/' + path;
   }
   if (notes.setup) {
     // Only the verified +Drive payload goes into the offline setup page.

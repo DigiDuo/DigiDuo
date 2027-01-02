@@ -2650,6 +2650,12 @@ runtime/platform/voice-pool/src/analog.c
 runtime/platform/voice-pool/src/arp-store.h
 runtime/platform/voice-pool/src/arp-view.h
 runtime/platform/voice-pool/src/arp.h
+runtime/platform/voice-pool/src/chord-bank.h
+runtime/platform/voice-pool/src/chord-live.h
+runtime/platform/voice-pool/src/chord-scale.h
+runtime/platform/voice-pool/src/chord-view.h
+runtime/platform/voice-pool/src/chord-voice.h
+runtime/platform/voice-pool/src/chord.h
 runtime/platform/voice-pool/src/ctl.c
 runtime/platform/voice-pool/src/dsp/para.s
 runtime/platform/voice-pool/src/edit.c

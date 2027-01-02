@@ -138,7 +138,7 @@ static tnote g_tn
 uint8_t vp_voices
     [16] = {[0 ... 15] = VP_DYN};
 static voice g_v[16];
-static event g_q[NQ + 16]; /* one generated arp note per track */
+static event g_q[NQ + 16 + 1]; /* one generated arp note per track and one preview */
 static uint32_t g_nq;
 static uint32_t g_now;
 static uint8_t g_init;
@@ -357,10 +357,15 @@ void vp_note_on(uint32_t track, const uint8_t *entry, uint8_t *ev)
     }
 }
 
+#include "chord-live.h"
+
 /* The notes of a note-on event: NOT1 as the stock code played it, then each further note of the trig's list with its own velocity and length (the
    track's for a byte with bit 7 set, as the block interrupt does for NOT1). */
 static uint32_t trig_notes(const event *e, tnote *out)
 {
+    unsigned chord = chord_notes(e, out);
+    if (chord)
+        return chord <= NL_MAX ? chord : 0; /* empty memory slot */
     uint32_t n = 1;
     out[0].d = 0;
     out[0].own = 0;
@@ -555,18 +560,32 @@ static uint16_t arp_events(int32_t ticks, uint16_t triggers, uint16_t releases)
         if (!(mask >> t & 1))
             continue;
         if (e->kind == 2) {
-            arp_key_event(&arp[t], &(arp_key){.key = e->note, .live = e->live}, 0);
+            if (e->live)
+                chord_arp_release(&arp[t], &chord_arp[t], e->note);
+            arp_key off;
+            off.key = e->note;
+            off.live = e->live;
+            arp_key_event(&arp[t], &off, 0);
             continue; /* let the allocator release any pre-arp voice too */
         }
         e->kind = 0;
         if (!(triggers >> t & 1))
             continue;
         unsigned n = trig_notes(e, g_tn);
+        unsigned holder = 0;
+        if (n && g_tn[0].own == LIVE_CHORD) {
+            holder = chord_press(&arp[t], &chord_arp[t], e->note);
+            if (!holder)
+                continue;
+        }
         for (unsigned j = 0; j < n; j++) {
             int pitch = (e->pitch >> 16) + g_tn[j].d;
             arp_key key = {g_tn[j].acd, g_tn[j].vel, (int8_t)(e->note + g_tn[j].d),
                            (uint8_t)(pitch < 0 ? 0 : pitch > 127 ? 127 : pitch), e->live};
-            arp_key_event(&arp[t], &key, 1);
+            if (holder)
+                chord_arp_add(&arp[t], &chord_arp[t], holder, &key);
+            else
+                arp_key_event(&arp[t], &key, 1);
         }
     }
     for (unsigned t = 0; t < 16; t++) {
@@ -576,8 +595,10 @@ static uint16_t arp_events(int32_t ticks, uint16_t triggers, uint16_t releases)
         event *e = &g_q[g_nq++];
         e->kind = 3;
         e->track = (uint8_t)t;
-        e->live = next.live;
-        e->note = next.key;
+        e->live = !!next.live;
+        /* Chord entry ids are not playable pitches. Their gate follows
+           arp duration and the last holder, never an unrelated note-off. */
+        e->note = next.live == ARP_CHORD ? -1 : next.key;
         e->pitch = (int32_t)next.pitch << 16;
         e->vel = next.velocity;
         e->flags = FLAG_SAMPLE | FLAG_FILTER;
@@ -594,7 +615,7 @@ void vp_frame(void)
     reserve();
     g_now++;
     {
-        const volatile uint16_t *rec = (const volatile uint16_t *)vp_rec_lit;
+        const volatile uint16_t *rec = (const volatile uint16_t *)(uintptr_t)vp_rec_lit;
         uint32_t w =
             rec ? ((uint32_t)rec[REC_SND / 2] | ((uint32_t)rec[REC_SND / 2 + 1] << 16)) : 0;
         g_snd_ok = (w >> 16) == SND_MAGIC;
@@ -617,10 +638,30 @@ void vp_frame(void)
     uint16_t steals = 0;
 
     uint16_t arping = arp_events(q, T, R);
+    uint16_t audition = 0;
+    if (preview.count) {
+        unsigned t = preview.track;
+        if (R == 0xffff || !chord_audio(t))
+            preview.count = 0;
+        else {
+            event *e = &g_q[g_nq++];
+            e->kind = PREVIEW;
+            e->track = (uint8_t)t;
+            e->live = 1;
+            e->note = 0;
+            e->pitch = 0;
+            e->vel = 96 << 8;
+            e->flags = FLAG_SAMPLE | FLAG_FILTER;
+            e->acd = 0;
+            e->idx = -1;
+            audition = (uint16_t)(1u << t);
+        }
+    }
     /* Lengths of the notes that are not the latest of their track (the stock counters release the latest), and the fades. */
     for (uint32_t k = 0; k < 16; k++) {
         voice *v = &g_v[k];
-        if (v->own == 2 && !arp[v->owner].count && active(v)) {
+        if (active(v) && ((v->own == 2 && !arp[v->owner].count) ||
+                          (v->own == PREVIEW && (g_now - v->t_on >= 750 || audition)))) {
             if (v->pend)
                 v->prel = 1;
             else {
@@ -659,18 +700,31 @@ void vp_frame(void)
             2) { /* note-off: the oldest held note of the track with that note (a first or a second note); a live key's note-off and a
                     sequencer note's take a note of their own kind first (the same note number may sound from both) */
             uint32_t best = 16, tb = 0;
-            for (uint32_t pass = 0; pass < 2 && best == 16; pass++)
+            int chord = 0;
+            for (uint32_t pass = 0; pass < 2 && best == 16 && !chord; pass++)
                 for (uint32_t k = 0; k < 16; k++) {
-                    const voice *v = &g_v[k];
-                    if (v->owner != t || !active(v))
+                    voice *v = &g_v[k];
+                    if (v->owner != t || !active(v) || (!v->pend && !v->n1) ||
+                        (v->pend ? v->n_note : v->note) != e->note)
                         continue;
-                    if ((v->pend || v->n1) && (v->pend ? v->n_note : v->note) == e->note &&
-                        (pass || v->live == e->live) &&
-                        (best == 16 || (int32_t)(v->t_on - tb) < 0)) {
+                    /* A chord's voices share their input key. Release all
+                       surviving members, including any pending fades. */
+                    if (v->own == LIVE_CHORD && e->live) {
+                        chord = 1;
+                        if (v->pend)
+                            v->prel = 1;
+                        else {
+                            rel |= (uint16_t)(1u << k);
+                            frel |= (uint16_t)(1u << k);
+                        }
+                    } else if (v->own < LIVE_CHORD && (pass || v->live == e->live) &&
+                               (best == 16 || (int32_t)(v->t_on - tb) < 0)) {
                         best = k;
                         tb = v->t_on;
                     }
                 }
+            if (chord)
+                continue;
             if (best != 16) {
                 if (g_v[best].pend)
                     g_v[best].prel = 1;
@@ -682,7 +736,7 @@ void vp_frame(void)
             }
             continue;
         }
-        if (e->kind == 0 || (e->kind != 3 && !(T >> t & 1))) /* the stock frame has no trig for it (a muted track) */
+        if (e->kind == 0 || (e->kind < 3 && !(T >> t & 1))) /* the stock frame has no trig for it (a muted track) */
             continue;
         if (!(noted >> t &
               1)) { /* the track's first note-on of the block: its older notes freeze their pitch */
@@ -691,7 +745,10 @@ void vp_frame(void)
                 if (g_v[k].owner == t)
                     g_v[k].cur = 0;
         }
-        uint32_t hk = e->kind != 3 && e->acd <= 0 ? held_key(t, e->note) : 16;
+        uint32_t hk = e->kind < 3 && e->acd <= 0 ? held_key(t, e->note) : 16;
+        if (hk != 16 && g_v[hk].own == LIVE_CHORD &&
+            ((rel >> hk & 1) || (g_v[hk].pend && g_v[hk].prel)))
+            hk = 16; /* re-struck in the release block */
         if (hk !=
             16) { /* a held key's note-on: its voice is the track's latest note again, nothing starts */
                 g_v[hk].cur = 1;
@@ -705,7 +762,7 @@ void vp_frame(void)
         if (e->kind == 3)
             tn[0].own = 2; /* synthetic gate, even on a one-voice track */
         for (uint32_t c = 0; c < nn; c++) {
-            int8_t nt = (int8_t)(e->note + tn[c].d);
+            int8_t nt = tn[c].own == LIVE_CHORD ? e->note : (int8_t)(e->note + tn[c].d);
             int32_t pn = base + tn[c].d;
             pn = pn < 0 ? 0 : pn > 127 ? 127 : pn;
             uint32_t k = 16;
@@ -720,7 +777,7 @@ void vp_frame(void)
             }
             if (k == 16)
                 k = pick(t, taken);
-            if (k < 16 && e->kind == 3) {
+            if (k < 16 && (e->kind == 3 || tn[c].own >= LIVE_CHORD)) {
                 rel &= (uint16_t)~(1u << k);
                 frel &= (uint16_t)~(1u << k);
             }
@@ -800,7 +857,7 @@ void vp_frame(void)
     }
     ftrig |= remap((uint16_t)(F & ~(noted | arping)), 0);
     frel |= remap(FR, 1);
-    uint16_t evt1 = remap((M & ~arping) | (noted & arping), 0);
+    uint16_t evt1 = remap((M & ~arping) | (noted & arping) | audition, 0);
     for (uint32_t k = 0; k < 16; k++) {
         voice *v = &g_v[k];
         if (rel >> k & 1)
@@ -833,7 +890,7 @@ void vp_frame(void)
     }
 
     /* Is the frame the stock one? Every slot holds its own track's latest note and no fade runs. */
-    uint32_t stock = !(steals | previous_steals | rising | (arping & (T | R | F | M)));
+    uint32_t stock = !(audition | steals | previous_steals | rising | (arping & (T | R | F | M)));
     /* Five DigiDuo machine types occupy slots 16..20. Count each track separately,
        including audible releases. Stock tracks keep their own gain.
        Q14 targets follow roughly 1/sqrt(notes), with reserve for loud attacks.
@@ -866,7 +923,7 @@ void vp_frame(void)
 
     for (uint32_t k = 0; k < 16 && stock; k++) {
         const voice *v = &g_v[k];
-        if (v->owner != k || v->pend || (v->own == 2 && (v->gate || (rel >> k & 1))) ||
+        if (v->owner != k || v->pend || (v->own >= 2 && (v->gate || (rel >> k & 1))) ||
             (!v->cur && active(v)) ||
             (v->used && vp_analog[v->owner]))
             stock = 0;
@@ -940,7 +997,7 @@ void vp_frame(void)
              v->fresh)) { /* the latest notes follow the track's pitch (slide) at their interval */
             v->fresh = 0;
             int32_t p =
-                (int32_t)g_sw[src][W_PITCH] + (((int32_t)v->pn - (int32_t)g_lnote[src]) << 8);
+                (int32_t)g_sw[src][W_PITCH] + ((int32_t)v->pn - (int32_t)g_lnote[src]) * 256;
             v->pword = (uint16_t)(p < 0 ? 0 : p > 0x7fff ? 0x7fff : p);
         }
         int32_t f1 = 0;

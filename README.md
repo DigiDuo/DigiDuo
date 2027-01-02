@@ -1,16 +1,21 @@
-# DigiDuo 0.1.4
+# DigiDuo 0.1.5
 
 DigiDuo adds four Digitone II synth machines to the Digitakt II.
 
 [Open the firmware builder](https://digiduo.github.io/DigiDuo/)
 
-## What’s new in 0.1.4
+## What’s new in 0.1.5 (local preview)
 
-- Added an arpeggiator to all machines.
-- Added 427 Digitone II presets.
-- Moved DSP diagnostics out of the Overbridge audio stream.
+- Play chords with one trig, with or without the arp.
+- Learn and recall up to 16 chords per pattern.
 
 ## Quick start
+
+**Chords** — Hold **FUNC** and tap **KEYBOARD** twice. One tap opens the original Keyboard Setup. Turn A for Off, Root, Center, Spread or Memory. B changes shape, C adds bass and D sets the center note. E and F share root and scale with Keyboard Setup.
+
+- In keyboard mode, use **KB + YES** to toggle chords. With a scale selected, trigs 1–8 choose shapes and the bottom row plays one octave. Chromatic mode uses the piano layout.
+- On the Chords page, press **FUNC + YES** to learn. Play notes, then use **FUNC + YES** to preview or **FUNC + NO** to clear. Press **YES**, select a trig and press **YES** again to save.
+- In Memory mode all 16 trigs recall chords. Slots are stored on this device by project slot, name and pattern. They share the settings store. Renaming a project or using Save As selects a different bank.
 
 **Arpeggiator** — Tap **TRK + KEYBOARD** to toggle the arp. Hold the same combination to edit it without changing playback. Press **NO** to close or press a page key such as **SRC** to go there directly.
 
@@ -32,7 +37,7 @@ DigiDuo adds four Digitone II synth machines to the Digitakt II.
 
 **Experimental firmware for Digitakt II only.** Installation can damage your device or erase data. Back up your projects and samples first.
 
-For a first install, start with stock Digitakt II OS 1.17. To update DigiDuo, follow the same steps below. You can update directly from 0.1.0 through 0.1.3.
+For a first install, start with stock Digitakt II OS 1.17. To update DigiDuo, follow the same steps below. You can update directly from 0.1.0 through 0.1.4.
 
 1. Open the [firmware builder](https://digiduo.github.io/DigiDuo/) in desktop Chrome.
 2. Select your original **Digitakt II OS 1.17** and **Digitone II OS 1.12** files. Click **Merge**. Both files stay in your browser.
