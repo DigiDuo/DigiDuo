@@ -19,8 +19,8 @@ for name in ("devices/digitakt-ii.toml", "runtime/core/abi.toml",
              "runtime/core/include/dkrt.h", "runtime/core/sdk/src/gen_abi.rs"):
     path = Path(sys.argv[1]) / name
     text = path.read_text()
-    assert text.count("482304") == 1
-    path.write_text(text.replace("482304", "520192"))
+    assert text.count("474112") == 1
+    path.write_text(text.replace("474112", "520192").replace("315392", "307200"))
 boot = (src / "boot.rs").read_text()
 start = boot.index("    // Seed an empty selection.")
 end = boot.index("    dlog::ev(logk::BOOT_START", start)

@@ -11,10 +11,10 @@ DigiDuo adds four Digitone II synth machines to the Digitakt II.
 
 ## Quick start
 
-**Chords** — Hold **FUNC** and tap **KEYBOARD** twice. One tap opens the original Keyboard Setup. Turn A for Off, Root, Center, Spread or Memory. B changes shape, C adds bass and D sets the center note. E and F share root and scale with Keyboard Setup.
+**Keyboard Setup** — Press **FUNC + KEYBOARD** once. Turn **E** for Normal, Folded, Chord Root, Center, Spread or Memory. **F** sets the root, **G** the scale, **H** the chord type or shape and **D** the bass octave. Hold **FUNC** and turn **E**, **F** or **G** to choose per-track or per-pattern settings. Press **NO** to exit.
 
 - In keyboard mode, use **KB + YES** to toggle chords. With a scale selected, trigs 1–8 choose shapes and the bottom row plays one octave. Chromatic mode uses the piano layout.
-- On the Chords page, press **FUNC + YES** to learn. Play notes, then use **FUNC + YES** to preview or **FUNC + NO** to clear. Press **YES**, select a trig and press **YES** again to save.
+- In Keyboard Setup, press **FUNC + YES** to learn. Play notes, then use **FUNC + YES** to preview or **FUNC + NO** to clear. Press **YES**, select a trig and press **YES** again to save.
 - In Memory mode all 16 trigs recall chords. Slots are stored on this device by project slot, name and pattern. Unsaved projects share a separate bank per pattern. Renaming a project or using Save As selects a different bank.
 
 **Arpeggiator** — Tap **TRK + KEYBOARD** to toggle the arp. Hold the same combination to edit it without changing playback. Press **NO** to close or press a page key such as **SRC** to go there directly.

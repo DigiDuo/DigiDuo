@@ -23277,6 +23277,37 @@
       "at": {
         "dt2-1.17": [
           {
+            "addr": "0x40030c20"
+          }
+        ]
+      },
+      "cpu": "cf",
+      "devices": [
+        "dt2"
+      ],
+      "doc": "Handle chord combinations without opening a view on KEYBOARD presses.",
+      "file": "devices/fw/voice.toml",
+      "kind": "hook",
+      "mark": "D",
+      "mode": "retarget",
+      "name": "cf.voice.hook.chord_shortcut",
+      "regs": {
+        "clobbers": [
+          "ccr"
+        ],
+        "in": []
+      },
+      "site": "cf.voice.site.chord_shortcut",
+      "subsystem": "voice",
+      "users": [
+        "core/voice-pool"
+      ],
+      "was": []
+    },
+    {
+      "at": {
+        "dt2-1.17": [
+          {
             "addr": "0x4002dffe"
           }
         ]
@@ -31093,7 +31124,7 @@
       "name": "view"
     },
     {
-      "count": 32,
+      "count": 33,
       "cpu": "cf",
       "file": "devices/fw/voice.toml",
       "meaning": "the block interrupt's note gates and the block frame's track slots (voice allocation)",

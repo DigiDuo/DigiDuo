@@ -1792,6 +1792,8 @@ pyproject.toml
 runtime/apps/digikit-menu/README.md
 runtime/apps/digikit-menu/module.toml
 runtime/apps/digikit-menu/project.json
+runtime/apps/digikit-menu/src/keyboard-ui.h
+runtime/apps/digikit-menu/src/keyboard-values.h
 runtime/apps/digikit-menu/src/menu.c
 runtime/apps/digikit-menu/tests/apply-live.device.test.ts
 runtime/apps/digikit-menu/tests/menu.toml
@@ -2661,6 +2663,8 @@ runtime/platform/voice-pool/src/dsp/para.s
 runtime/platform/voice-pool/src/edit.c
 runtime/platform/voice-pool/src/guard.c
 runtime/platform/voice-pool/src/hooks.s
+runtime/platform/voice-pool/src/keyboard-labels.h
+runtime/platform/voice-pool/src/keyboard.h
 runtime/platform/voice-pool/src/notes.c
 runtime/platform/voice-pool/src/notes.h
 runtime/platform/voice-pool/src/pool.c

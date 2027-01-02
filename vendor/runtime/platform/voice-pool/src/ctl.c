@@ -1,5 +1,5 @@
 /* core/voice-pool: the VOICES switch. `voice_pool_info` is the module's entry in the image's info table: word 0 the address of voice_pool_ctl,
-   word 1 the version (2). The allocator uses src/rust through pool.c. */
+   word 1 the version (3). The allocator uses src/rust through pool.c. */
 #include <stdint.h>
 
 #include "pool.h"
@@ -8,6 +8,7 @@
 
 #include "arp-store.h"
 #include "chord.h"
+#include "keyboard.h"
 
 /* Key 0..15: the VOICES of that track; val 0 sets DYN, 1..16 reserves that many voices unless the other tracks' reservations and it would be
    over 16, another value changes nothing; returns the old value (0 DYN, 1 to 16). Key 16..31: the PARA of
@@ -20,6 +21,10 @@ void vp_edit_start(
 uint32_t voice_pool_ctl(uint32_t key, uint32_t val)
 {
     vp_edit_start();
+    if (key == 83) {
+        vp_keyboard_bind(val);
+        return 0;
+    }
     if (key == 82) {
         chord_bank_bind(val);
         return 0;
@@ -66,4 +71,4 @@ uint32_t voice_pool_ctl(uint32_t key, uint32_t val)
     return old;
 }
 
-const uint32_t voice_pool_info[2] = {(uint32_t)voice_pool_ctl, 2u};
+const uint32_t voice_pool_info[2] = {(uint32_t)voice_pool_ctl, 3u};

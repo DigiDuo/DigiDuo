@@ -607,3 +607,24 @@ rule = { kind = "cf_words", as = "code", words = [0x4e56ffe0, 0x48d73c1c, 0x262e
 mark = "D"
 users = ["core/voice-pool"]
 doc = "Stock KeyboardView mapping of one physical trig to a playable note."
+
+[[site]]
+name = "cf.voice.site.chord_shortcut"
+cpu = "cf"
+codegen = false
+devices = ["dt2"]
+rule = { kind = "cf_words", as = "code", words = [0x2f420018, 0x2f4b0014, 0x4cd70c0c, 0x4fef0010, 0x4ef94011, 0xc79c4e56], offset = 16, len = 6 }
+mark = "D"
+users = ["core/voice-pool"]
+doc = "Panel dispatch jump to the native key walker. Leave its service entry intact."
+
+[[hook]]
+name = "cf.voice.hook.chord_shortcut"
+site = "cf.voice.site.chord_shortcut"
+cpu = "cf"
+mode = "retarget"
+regs = { in = [], clobbers = ["ccr"] }
+devices = ["dt2"]
+mark = "D"
+users = ["core/voice-pool"]
+doc = "Handle chord combinations without opening a view on KEYBOARD presses."

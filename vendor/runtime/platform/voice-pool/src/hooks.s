@@ -152,3 +152,29 @@ voice_pool_event_hook:
     move.l  (%a0),%d0
     cmp.l   %d0,%d3
     jmp     vp_event_site+6
+
+| UI key walker. Preserve scratch registers and pass unhandled events to stock.
+    .text
+    .balignw 4, 0x4e71
+
+    .globl vp_key_hook
+vp_key_hook:
+    lea     -16(%sp),%sp
+    movem.l %d0/%d1/%a0/%a1,(%sp)       | vc is now at 20(sp), ev at 24(sp)
+    move.w  %sr,%d0
+    andi.l  #0x700,%d0
+    bne.b   9f                          | not in task context: the stock walker
+    movea.l 24(%sp),%a0
+    move.l  0x10(%a0),-(%sp)            | argument 2: the flags
+    move.l  0xc(%a0),-(%sp)             | argument 1: the key code
+    jsr     vp_chord_shortcut
+    addq.l  #8,%sp
+    tst.l   %d0
+    beq.b   9f
+    movem.l (%sp),%d0/%d1/%a0/%a1
+    lea     16(%sp),%sp
+    moveq   #1,%d0
+    rts
+9:  movem.l (%sp),%d0/%d1/%a0/%a1
+    lea     16(%sp),%sp
+    jmp     vp_key_site

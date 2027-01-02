@@ -20,6 +20,12 @@ if (!reference || flags.length !== (editor ? 2 : 0)) {
 await import('../tests/usb-update.mjs');
 await import('../tests/soundbanks.mjs');
 await import('../tests/library.mjs');
+// Check the in-memory package footprint too. The file omits zero-filled data.
+const pkg = read(join(reference, 'system.dksp'));
+const limit = Number(read(join(root, 'runtime/core/include/dkrt.h'), 'utf8')
+  .match(/^#define DKRT_PACKAGE_BYTES (\d+)$/m)?.[1]);
+const required = 32 + pkg.readUInt32BE(52) + Math.max(pkg.readUInt32BE(56), 4 * pkg.readUInt32BE(60));
+if (!limit || required > limit) throw Error('System package exceeds its reserved memory.');
 const main = Buffer.from(transport(read(join(reference, 'DigiDuo.syx')), 20, catalog.layout).main);
 if (!main.includes(splash(root))) throw Error('Firmware splash does not match the release.');
 const marker = main.indexOf('DKIMGID1');
@@ -54,7 +60,7 @@ const files = [
   ...['setup.html','soundbanks.mjs','library.mjs','prestage.mjs','setup.mjs','connection.mjs','finish.mjs','browser.mjs','install.mjs','restore.mjs','os.mjs','restart.mjs','site.mjs'].map(n => 'src/usb/' + n),
   'tests/usb-update.mjs',
   'tests/presets.mjs', 'tests/native-sounds.mjs', 'tests/library.mjs', 'tests/soundbanks.mjs',
-  'tests/arp.c', 'tests/chord.c', 'tests/chord-live.c',
+  'tests/arp.c', 'tests/chord.c', 'tests/chord-live.c', 'tests/keyboard.c',
   'tools/register-image.mjs',
   'tools/setup.mjs',
   'tools/maintenance.json',

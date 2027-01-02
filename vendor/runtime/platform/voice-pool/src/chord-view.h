@@ -3,32 +3,33 @@
 #include "chord-scale.h"
 #include "chord-voice.h"
 
-enum { CH_OFF, CH_ROOT, CH_CENTER, CH_SPREAD, CH_MEMORY };
-enum { CH_EDIT, CH_LEARN, CH_STORE };
-static struct {
-    uint8_t mode, previous, shape, bass, center, root;
-    int8_t scale;
-} chords = {.previous = CH_ROOT, .center = 64, .scale = -1};
-static dk_ui_view *ch_page, *ch_capture;
+#include "keyboard.h"
+#define KB_DEFINE_LABELS
+#include "keyboard-labels.h"
+static kb_setup chords = {.previous = CH_ROOT, .center = 64, .scale = -1};
+static const kb_ui *keyboard;
+static kb_panel panel = {.live = &chords, .labels = kb_labels};
+void vp_keyboard_bind(uint32_t fn) { keyboard = (const kb_ui *)(uintptr_t)fn; }
+
+static dk_ui_view *ch_page;
 static uint8_t last_root = 255;
-static unsigned ch_step, ch_slot, ch_track, ch_repeat, ch_opening;
+static unsigned ch_step, ch_slot, ch_track, ch_opening;
 static uint64_t ch_keys;
 static dk_key ch_exit;
 static int8_t ch_turns[9];
 static const uint8_t empty_chord[17] = {0};
 static uint8_t learned[17], ch_copy[17];
-static const char ch_modes[][7] = {"OFF", "ROOT", "CENTER", "SPREAD", "MEM"};
-static const char ch_names[][3] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
-
 static void ch_sync(void)
 {
-    uint8_t *s = chord_settings();
-    if (s) {
-        chords.root = s[2];
-        chords.scale = (int8_t)s[0];
-        if (chords.shape >= chord_shape_count(chord_mask(chords.scale)))
-            chords.shape = 0;
-    }
+    if (!keyboard || !chord_current)
+        return;
+    panel.stock = chord_settings();
+    panel.key = chord_current->key;
+    panel.track = arp_active_track();
+    keyboard->sync(&panel);
+    panel.shape_count = chord_shape_count(chord_mask(chords.scale));
+    if (chords.shape >= panel.shape_count)
+        chords.shape = 0;
 }
 
 static void ch_mode(unsigned mode)
@@ -64,7 +65,7 @@ unsigned chord_expand(unsigned t, unsigned pitch, uint8_t out[16])
         if (!entry[0])
             return 17;
         for (unsigned i = 0; i < entry[0]; i++)
-            out[i] = entry[i + 1];
+            out[i] = clamp(entry[i + 1] + chords.transpose, 0, 127);
         return entry[0];
     }
     last_root = pitch;
@@ -74,8 +75,12 @@ unsigned chord_expand(unsigned t, unsigned pitch, uint8_t out[16])
 
 int chord_map_trig(unsigned trig)
 {
-    if (!chords.mode || ch_step || trig >= 16 || !arp_audio(arp_active_track()))
+    if (!keyboard || !panel.stock || ch_step || trig >= 16 || !arp_audio(arp_active_track()))
         return -1;
+    if (!chords.mode) {
+        int n = chord_key(chords.root, chords.scale, chords.folded, chord_octave(), trig);
+        return n < 0 ? -2 : n;
+    }
     if (chords.mode == CH_MEMORY)
         return 48 + trig;
     if (trig < 8 && chords.scale >= 0) {
@@ -96,6 +101,10 @@ static int ch_invert(dk_key k)
     if ((chords.mode != CH_CENTER && chords.mode != CH_SPREAD) ||
         (k != DK_KEY_LEFT && k != DK_KEY_RIGHT) || ch_step)
         return 0;
+    if (BYTE(vp_ed_key_down(DK_KEY_KEYBOARD))) {
+        chords.center = clamp(chords.center + (k == DK_KEY_RIGHT ? 1 : -1), 4, 122);
+        return 1;
+    }
     uint8_t close[16];
     unsigned count = chord_voice(last_root, chords.root, chord_mask(chords.scale), CH_CENTER,
                                  chords.shape, chords.center, 0, close);
@@ -111,92 +120,41 @@ static int ch_invert(dk_key k)
 static void ch_draw(void *arg, const dk_canvas *c)
 {
     (void)arg;
-    char b[24];
-    c->fill_rect(0, 0, 127, 63, 0);
-    arp_center(c, 64, 1,
-               ch_step == CH_LEARN   ? "CHORD LEARN"
-               : ch_step == CH_STORE ? "SAVE CHORD"
-                                     : "CHORDS  2/2");
-    c->invert_rect(0, 0, 127, 7);
-    if (ch_step == CH_LEARN) {
-        for (unsigned i = 0; i < learned[0]; i++) {
-            unsigned n = learned[i + 1];
-            put_u(put(b, ch_names[n % 12]), n / 12, 1)[0] = 0;
-            arp_center(c, 16 + 32 * (i % 4), 11 + 8 * (i / 4), b);
+    panel.slot = ch_slot;
+    panel.step = ch_step;
+    panel.learned = learned;
+    panel.octave = chord_octave();
+    panel.shape = chord_shape_name(chord_mask(chords.scale), chords.shape);
+    panel.lit = 0;
+    panel.held = BYTE(vp_ed_key_down(DK_KEY_FUNC));
+    panel.occupied = 0;
+    uint8_t (*bank)[17] = chord_bank();
+    for (unsigned i = 0; i < 16; i++) {
+        if (bank[i][0])
+            panel.occupied |= 1u << i;
+        if (chords.scale >= 0 && chord_key(chords.root, chords.scale, 0, panel.octave, i) >= 0)
+            panel.lit |= 1u << i;
+        if (BYTE(vp_ed_key_down(DK_KEY_TRIG1 + i))) {
+            int n = chord_key(chords.root, chords.scale,
+                              chords.mode ? chords.scale >= 0 : chords.folded, panel.octave, i);
+            if (n >= 0)
+                panel.held |= 2u << (n % 12);
         }
-        if (!learned[0])
-            arp_center(c, 64, 22, "PLAY NOTES");
-        arp_center(c, 64, 45, "FUNC+YES PREVIEW");
-        arp_center(c, 64, 55, "YES STORE  NO BACK");
-        return;
     }
-    if (ch_step == CH_STORE || chords.mode == CH_MEMORY) {
-        uint8_t (*bank)[17] = chord_bank();
-        for (unsigned i = 0; i < 16; i++) {
-            int x = 1 + 16 * (i % 8), y = 12 + 13 * (i / 8);
-            put_u(b, i + 1, 2)[0] = 0;
-            arp_center(c, x + 7, y, b);
-            if (bank[i][0])
-                c->invert_rect(x, y - 1, x + 13, y + 6);
-            if (i == ch_slot)
-                c->fill_rect(x, y + 8, x + 13, y + 8, 1);
-        }
-        arp_center(c, 64, 41, ch_step ? "SELECT TRIG" : "A:MEMORY");
-        arp_center(c, 64, 53,
-                   !ch_step                           ? "FUNC+YES LEARN"
-                   : ch_slot < 16 && bank[ch_slot][0] ? "YES REPLACE"
-                                                      : "YES SAVE");
-        return;
-    }
-    arp_center(c, 16, 12, ch_modes[chords.mode]);
-    arp_center(c, 48, 12, chord_shape_name(chord_mask(chords.scale), chords.shape));
-    put_u(put(b, "-"), chords.bass, 1)[0] = 0;
-    arp_center(c, 80, 12, chords.bass ? b : "OFF");
-    put_u(put(b, ch_names[chords.center % 12]), chords.center / 12, 1)[0] = 0;
-    arp_center(c, 112, 12, b);
-    arp_center(c, 16, 21, "MODE");
-    arp_center(c, 48, 21, "SHAPE");
-    arp_center(c, 80, 21, "BASS");
-    arp_center(c, 112, 21, "CTR");
-    arp_center(c, 16, 36, ch_names[chords.root]);
-    arp_center(c, 16, 46, "ROOT");
-    arp_center(c, 48, 36, chord_scale_name(chords.scale));
-    arp_center(c, 48, 46, "SCALE");
-    arp_center(c, 96, 36, "FUNC+YES");
-    arp_center(c, 96, 46, "LEARN");
+    keyboard->draw(&panel, c);
 }
 
 static void ch_turn(void *arg, uint32_t k, int32_t count)
 {
     (void)arg;
-    if (!k || k > 6 || ch_step || (chords.mode == CH_MEMORY && k != 1))
+    if (k < 4 || k > 8 || ch_step || !panel.stock)
         return;
     int d = arp_delta(ch_turns + k, k, count);
     if (!d)
         return;
-    uint8_t *s = chord_settings();
-    switch (k) {
-    case 1:
-        ch_mode(clamp(chords.mode + d, 0, CH_MEMORY));
-        break;
-    case 2:
-        chords.shape = clamp(chords.shape + d, 0, chord_shape_count(chord_mask(chords.scale)) - 1);
-        break;
-    case 3:
-        chords.bass = clamp(chords.bass + d, 0, 3);
-        break;
-    case 4:
-        chords.center = clamp(chords.center + d, 4, 122);
-        break;
-    case 5:
-        if (s)
-            s[2] = clamp(chords.root + d, 0, 11);
-        break;
-    case 6:
-        if (s)
-            s[0] = (uint8_t)clamp(chords.scale + d, -1, 34);
-        break;
-    }
+    panel.held = BYTE(vp_ed_key_down(DK_KEY_FUNC));
+    panel.step = ch_step;
+    keyboard->turn(&panel, k, d);
     ch_sync();
 }
 
@@ -238,6 +196,8 @@ static int32_t ch_key(void *arg, dk_key k, uint32_t flags)
     if (ch_keys & bit)
         return 1;
     int func = BYTE(vp_ed_key_down(DK_KEY_FUNC));
+    if (k == DK_KEY_UP || k == DK_KEY_DOWN)
+        return 0;
     if (ch_invert(k)) {
         ch_keys |= bit;
         return 1;
@@ -285,9 +245,6 @@ static int32_t ch_key(void *arg, dk_key k, uint32_t flags)
         else if (ch_copy[0])
             ch_save(ch_copy);
     } else {
-        /* The third FUNC+KB passes through and opens stock page one. */
-        if (func && k == DK_KEY_KEYBOARD)
-            ch_opening = 1;
         ch_exit = k;
         return 0;
     }
@@ -317,51 +274,51 @@ static void ch_open(void)
     }
 }
 
-static int32_t ch_capture_key(void *arg, dk_key k, uint32_t flags)
+/* Plain KEYBOARD presses and releases always go through the native walker.
+   Only take a matching shortcut, including its repeats and eventual release. */
+int vp_chord_shortcut(uint32_t k, uint32_t flags)
 {
-    (void)arg;
-    if ((flags & DK_UI_KEY_DOWN) && ch_invert(k)) {
-        ((uint8_t *)vp_ed_ui_states())[UI_KB_HELD] = 0;
+    static unsigned taken;
+    if (k != DK_KEY_KEYBOARD && k != DK_KEY_YES && k != DK_KEY_LEFT && k != DK_KEY_RIGHT)
+        return 0;
+    unsigned bit = 1u << k;
+    if (taken & bit) {
+        if (!(flags & DK_UI_KEY_DOWN))
+            taken &= ~bit;
         return 1;
     }
-    if (k != DK_KEY_YES || BYTE(vp_ed_key_down(DK_KEY_FUNC)))
+    if (!(flags & DK_UI_KEY_DOWN) || !g_polling || g_view || ch_page || arp_view || arp_pending ||
+        !keyboard || BYTE(vp_ed_key_down(DK_KEY_TRK)))
         return 0;
-    if ((flags & DK_UI_KEY_DOWN) && !ch_repeat) {
+    int func = BYTE(vp_ed_key_down(DK_KEY_FUNC));
+    if (k == DK_KEY_KEYBOARD ? !func : (func || !BYTE(vp_ed_key_down(DK_KEY_KEYBOARD))))
+        return 0;
+    uint32_t ui = vp_ed_ui_states();
+    if (!ui || !arp_audio(arp_active_track()))
+        return 0;
+    if (k == DK_KEY_KEYBOARD)
+        ch_opening = 1;
+    else if (BYTE(vp_ed_grid_rec(ui)))
+        return 0;
+    else if (k == DK_KEY_YES)
         ch_toggle();
-        ch_repeat = 1;
-        ((uint8_t *)vp_ed_ui_states())[UI_KB_HELD] = 0;
-    }
+    else if (!ch_invert(k))
+        return 0;
+    taken |= bit;
+    ((uint8_t *)ui)[UI_KB_HELD] = 0;
     return 1;
 }
 
-/* The first FUNC+KB opens the stock setup, the second closes it. Only
-   overlay Chords once the second release has reached the stock handler. */
-static void ch_poll(uint32_t ui, unsigned kb)
+/* Open outside the key walker after the shortcut is released. */
+static void ch_poll(unsigned kb)
 {
-    unsigned func = BYTE(vp_ed_key_down(DK_KEY_FUNC));
-    if (!func && ch_opening != 2)
+    if (!kb && ch_opening) {
         ch_opening = 0;
-    if (ch_page) {
-        unsigned t = arp_active_track();
-        if (t != ch_track && arp_audio(t)) {
-            ch_step = 0;
-            ch_track = t;
-        }
-        return;
+        if (!ch_page)
+            ch_open();
     }
-    if (!kb && ch_capture) {
-        dk_ui_view_close(ch_capture);
-        ch_capture = 0;
-    }
-    if (kb && !g_kb && func)
-        ch_opening = ch_opening == 1 ? 2 : 1;
-    if (!kb && g_kb && ch_opening == 2) {
-        ch_opening = 0;
-        ch_open();
-    } else if (kb && !g_kb && !func && !BYTE(vp_ed_grid_rec(ui)) && arp_audio(arp_active_track())) {
-        static const dk_ui_view_desc capture = {
-            .flags = DK_UI_KEY_OVERLAY, .draw = capture_draw, .key = ch_capture_key};
-        ch_repeat = 0;
-        ch_capture = dk_ui_view_open(dk_ui_core_handle(), &capture);
+    if (ch_page && panel.track != ch_track && arp_audio(panel.track)) {
+        ch_step = 0;
+        ch_track = panel.track;
     }
 }

@@ -760,6 +760,8 @@ static dk_ui_menu *g_voices;
 #endif
 
 /* Once per boot: find the module's switch and give it the saved counts (DYN when the key is unset). */
+#include "keyboard-ui.h"
+
 static void voices_load(void)
 {
     if (g_voices_read)
@@ -775,6 +777,8 @@ static void voices_load(void)
         int loaded = dk_app_settings_get("voice/arp1", (uint8_t *)config, sizeof config);
         DK_CALL_VOICES(g_voices_ctl, 81, loaded == sizeof config ? (uint32_t)(uintptr_t)config : 0);
         DK_CALL_VOICES(g_voices_ctl, 82, (uint32_t)(uintptr_t)dk_app_settings_get);
+        if (info[1] >= 3)
+            DK_CALL_VOICES(g_voices_ctl, 83, (uint32_t)(uintptr_t)&keyboard_ui);
     }
     /* The allocation prototype starts from DYN. Only restore a valid complete plan. */
     uint8_t v[16] = {0};

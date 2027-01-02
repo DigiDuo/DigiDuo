@@ -43,6 +43,7 @@ vp_velocity = "cf.voice.value.velocity"
 vp_amp_left = "cf.voice.value.amp_left"
 vp_block_ticks = "cf.voice.value.block_ticks"
 vp_track_gates = "cf.voice.value.track_gates"
+vp_key_site = "cf.input.site.key_event_walk"
 vp_stock_chord_key = "cf.voice.fn.chord_key"
 vp_stock_not_midi = "cf.voice.fn.track_not_midi"
 vp_rec_lit = "cf.link.site.reply_copy_lit"
@@ -222,3 +223,11 @@ to = "vp_keyboard_map"
 
 [[claim]]
 resource = "cf.voice.site.chord_key"
+
+[[op]]
+op = "hook"
+hook = "cf.voice.hook.chord_shortcut"
+to = "vp_key_hook"
+
+[[claim]]
+resource = "cf.voice.site.chord_shortcut"

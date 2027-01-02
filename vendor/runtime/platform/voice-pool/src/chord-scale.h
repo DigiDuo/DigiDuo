@@ -37,16 +37,6 @@ static inline int chord_octave(void)
     return (unsigned)octave <= 9 ? octave : 5;
 }
 
-static inline const char *chord_scale_name(int scale)
-{
-    static const char names[][6] = {
-        "CHROM", "ION",   "DOR",   "PHRY",  "LYD",   "MIX",   "AEO",   "LOC",   "P.MIN",
-        "P.MAJ", "M.MIN", "H.MIN", "WHOLE", "BLUES", "COMBO", "PERS",  "IWATO", "INSEN",
-        "HIRA",  "PELOG", "P.DOM","WH.D",  "HW.D",  "SPAN",  "M.LOC", "S.LOC", "DORb2",
-        "LYD+",  "LYD7",  "D.HAR", "L#2#6", "U.PHR", "HUNG",  "ORIEN", "I#2#5", "Locbb"};
-    return scale >= -1 && scale <= 34 ? names[scale + 1] : "?";
-}
-
 /* KeyboardView's 35 rows of 13 scale degrees. The final column repeats
    the tonic one octave higher. Use only the twelve pitch classes. */
 static inline uint16_t chord_mask(int scale)

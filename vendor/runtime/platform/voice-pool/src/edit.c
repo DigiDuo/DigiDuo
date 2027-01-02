@@ -473,11 +473,11 @@ static void ed_poll(void)
     uint32_t ui = vp_ed_ui_states();
     uint32_t kb = BYTE(vp_ed_key_down(DK_KEY_KEYBOARD));
     chord_bank_refresh();
-    if (chords.mode || ch_page) ch_sync();
+    ch_sync();
     if (!arp_view && !ch_page && arp_keyboard)
         arp_restore_keyboard();
-    if (ch_page || ch_capture) {
-        ch_poll(ui, kb);
+    if (ch_page) {
+        ch_poll(kb);
     } else if (g_view) {
         if (vp_ed_held_step(ui) != g_step)
             dk_ui_view_close(g_view);
@@ -488,7 +488,7 @@ static void ed_poll(void)
         if (s >= 0)
             ed_open(ui, s);
     } else if (ui) {
-        ch_poll(ui,kb);
+        ch_poll(kb);
     }
     g_kb = kb;
 }

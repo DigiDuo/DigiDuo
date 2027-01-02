@@ -14,13 +14,13 @@
   "files": [
     {
       "name": "DigiDuo.syx",
-      "size": 2044448,
-      "sha256": "e283512b2869e824f828195b3c9e3cdb35b3d3f2dba2a0a83d77ec77f2a9b3ff"
+      "size": 2044704,
+      "sha256": "a83c436a168e1ac918e06a34551fa7b20e3aa5fcdd62dc254d8043a3220d423b"
     },
     {
       "name": "system.dksp",
-      "size": 244368,
-      "sha256": "6a879057d268c206d1460db42ab3ce5133a7baf3d7dc342210a9f6ef6c485bd9"
+      "size": 251364,
+      "sha256": "ad1b2094ec2eed466022412efa1329c444060df02836bfebd7c7c63e60fadcbb"
     },
     {
       "name": "ports/dt2-1.17.dkport",
@@ -74,9 +74,9 @@
     }
   ],
   "layout": [
-    3556264,
+    3556096,
     332956,
-    1613152
+    1613344
   ],
   "current": true
 }

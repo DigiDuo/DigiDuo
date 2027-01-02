@@ -5048,6 +5048,16 @@ mark = "D"
 rule = "fw/voice:cf_words"
 
 [[anchor]]
+name = "cf.voice.site.chord_shortcut"
+cpu = "cf"
+kind = "code"
+addr = 0x40030c20
+len = 6
+sha256 = "88948d4c8f3ce20f0c1afca71568bebaf4aa771b0206bd7b88b66389ded1e97b"
+mark = "D"
+rule = "fw/voice:cf_words"
+
+[[anchor]]
 name = "cf.voice.site.event"
 cpu = "cf"
 kind = "code"
@@ -6776,6 +6786,12 @@ name = "cf.voice.hook.chord_key"
 site = "cf.voice.site.chord_key"
 mode = "retarget"
 clobbers = ["d0", "d1", "a0", "a1", "ccr"]
+
+[[hook]]
+name = "cf.voice.hook.chord_shortcut"
+site = "cf.voice.site.chord_shortcut"
+mode = "retarget"
+clobbers = ["ccr"]
 
 [[hook]]
 name = "cf.voice.hook.event"

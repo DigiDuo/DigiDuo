@@ -36,11 +36,12 @@ to choose a bank. FUNC + YES previews a sound. YES loads it with its machine.
 Two unsupported LFO routes are disabled. Sounds can differ. Restoring stock
 OS leaves the presets on the +Drive. They require DigiDuo.
 
-Chords
-------
-Hold FUNC and tap KEYBOARD twice. A selects the mode. B selects shape,
-C bass, D center, E root and F scale. KB + YES toggles chords.
-In Chords press FUNC + YES to learn. Play notes, press YES, choose a
+Keyboard Setup
+--------------
+Press FUNC + KEYBOARD once. E selects Normal, Folded or a chord mode.
+F sets root, G scale, H chord type or shape and D bass octave.
+Hold FUNC and turn E, F or G to choose per track or per pattern.
+KB + YES toggles chords. Press FUNC + YES to learn. Play notes, press YES, choose a
 trig and press YES to save. Memory uses device settings by project slot,
 project name and pattern. It does not travel with the project.
 
