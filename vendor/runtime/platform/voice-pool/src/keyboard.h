@@ -22,7 +22,7 @@ typedef struct {
     unsigned track, step, slot, octave, held, occupied, lit;
     const uint8_t *learned;
     const char *shape;
-    unsigned shape_count;
+    unsigned shape_count, show_position;
 } kb_panel;
 typedef struct {
     void (*sync)(kb_panel *);

@@ -273,7 +273,19 @@ static void kb_draw(const kb_panel *p, const dk_canvas *c)
             LABEL(CREATE);
     } else {
         int center = m == CH_CENTER || m == CH_SPREAD;
-        if (center)
+        if (center && p->show_position) {
+            unsigned pc = s->center % 12, octave = s->center / 12;
+            char label[] = "CENTER POS: C#10";
+            unsigned j = 12;
+            label[j++] = notes[pc][0];
+            if (notes[pc][1])
+                label[j++] = '#';
+            if (octave >= 10)
+                label[j++] = '1';
+            label[j++] = '0' + octave % 10;
+            label[j] = 0;
+            kb_text(c, 64, 3, label);
+        } else if (center)
             LABEL(POSITION);
         else
             LABEL(OCTAVE);

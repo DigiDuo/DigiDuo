@@ -16,7 +16,8 @@ static uint8_t last_root = 255;
 static unsigned ch_step, ch_slot, ch_track, ch_opening, ch_entry_func;
 static uint64_t ch_keys;
 static dk_key ch_exit;
-static int ch_octave;
+static int ch_kb_modified;
+static unsigned ch_position_until;
 static int8_t ch_turns[9];
 static const uint8_t empty_chord[17] = {0};
 static uint8_t learned[17], ch_copy[17];
@@ -128,6 +129,7 @@ static void ch_draw(void *arg, const dk_canvas *c)
     panel.shape = chord_shape_name(chord_mask(chords.scale), chords.shape);
     panel.lit = 0;
     panel.held = !ch_entry_func && BYTE(vp_ed_key_down(DK_KEY_FUNC));
+    panel.show_position = (int32_t)(ch_position_until - dkrt_blocks()) > 0;
     panel.occupied = 0;
     uint8_t (*bank)[17] = chord_bank();
     for (unsigned i = 0; i < 16; i++) {
@@ -188,10 +190,10 @@ static int32_t ch_key(void *arg, dk_key k, uint32_t flags)
     if (!(flags & DK_UI_KEY_DOWN)) {
         if (k == DK_KEY_FUNC)
             ch_entry_func = 0;
-        if (k == DK_KEY_KEYBOARD && ch_octave) {
+        if (k == DK_KEY_KEYBOARD && ch_kb_modified) {
             if (ch_exit == DK_KEY_KEYBOARD)
                 ch_exit = DK_KEY_NONE;
-            ch_octave = 0;
+            ch_kb_modified = 0;
             return 0;
         }
         if (k == ch_exit) {
@@ -210,14 +212,32 @@ static int32_t ch_key(void *arg, dk_key k, uint32_t flags)
         ch_keys |= bit;
         return 1;
     }
-    /* Keep both edges with the stock octave handler. Only a standalone
-       KEYBOARD tap should dismiss setup, even if the key repeats. */
     if (k == DK_KEY_UP || k == DK_KEY_DOWN) {
-        if (ch_exit == DK_KEY_KEYBOARD)
-            ch_octave = 1;
-        return 0;
+        if (ch_exit == DK_KEY_KEYBOARD) {
+            ch_kb_modified = 1;
+            ((uint8_t *)vp_ed_ui_states())[UI_KB_HELD] = 0;
+        }
+        int step = k == DK_KEY_UP ? 1 : -1;
+        if (!ch_step && chords.mode == CH_MEMORY) {
+            int next = chords.transpose + 12 * step;
+            if (next >= -24 && next <= 24)
+                chords.transpose = next;
+        } else {
+            int octave = chord_octave() + step;
+            if (!ch_step && (chords.mode == CH_CENTER || chords.mode == CH_SPREAD)) {
+                int next = chords.center + 12 * step;
+                if (next < 4 || next > 122 || (unsigned)octave > 9)
+                    return 1;
+                chords.center = next;
+                ch_position_until = dkrt_blocks() + 1500;
+            }
+            chord_set_octave(octave);
+        }
+        ch_keys |= bit;
+        return 1;
     }
     if (ch_invert(k)) {
+        ch_position_until = dkrt_blocks() + 1500;
         ch_keys |= bit;
         return 1;
     }
@@ -278,10 +298,11 @@ static void ch_open(void)
     if (!arp_audio(ch_track))
         return;
     ch_slot = 16;
+    ch_position_until = dkrt_blocks();
     /* Only a fresh FUNC press should show per-track/pattern configuration. */
     ch_entry_func = BYTE(vp_ed_key_down(DK_KEY_FUNC));
     ch_exit = DK_KEY_NONE;
-    ch_octave = 0;
+    ch_kb_modified = 0;
     ch_keys = 0;
     for (unsigned i = 0; i < 9; i++)
         ch_turns[i] = 0;

@@ -25,16 +25,28 @@ static inline uint8_t *chord_settings(void)
 
 /* The keyboard follows its own selected track. Use the same getter and
    octave byte as the DT2 mapper, independent of the grid's active track. */
-static inline int chord_octave(void)
+static inline void *chord_track(void)
 {
     uint32_t project = vp_ed_project();
-    if (!project)
-        return 5;
     typedef void *(*track_fn)(uint32_t);
+    return project ? ((track_fn)0x4004294e)(project) : 0;
+}
+
+static inline int chord_octave(void)
+{
     typedef int32_t (*octave_fn)(void *);
-    void *track = ((track_fn)0x4004294e)(project);
+    void *track = chord_track();
     int octave = track ? (int8_t)((octave_fn)0x4005565a)(track) : 5;
     return (unsigned)octave <= 9 ? octave : 5;
+}
+
+/* DT2 1.17 native octave setter also notifies the keyboard LEDs. */
+static inline void chord_set_octave(int octave)
+{
+    typedef void (*setter)(void *, int32_t);
+    void *track = chord_track();
+    if (track && (unsigned)octave <= 9)
+        ((setter)0x4005568a)(track, octave);
 }
 
 /* KeyboardView's 35 rows of 13 scale degrees. The final column repeats

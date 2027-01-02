@@ -40,6 +40,8 @@ Keyboard Setup
 --------------
 Press FUNC + KEYBOARD once. E selects Normal, Folded or a chord mode.
 F sets root, G scale, H chord type or shape and D bass octave.
+Press UP or DOWN to change octave. Center and Spread move the center by
+an octave. Memory transposes saved chords without rewriting them.
 Hold FUNC and turn E, F or G to choose per track or per pattern.
 KB + YES toggles chords. Press FUNC + YES to learn. Play notes, press YES, choose a
 trig and press YES to save. Memory uses device settings by project slot,
