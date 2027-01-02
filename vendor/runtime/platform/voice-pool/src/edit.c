@@ -481,8 +481,8 @@ static void ed_poll(void)
     } else if (g_view) {
         if (vp_ed_held_step(ui) != g_step)
             dk_ui_view_close(g_view);
-    } else if (arp_view || arp_pending || (kb && !g_kb && ui && BYTE(vp_ed_key_down(DK_KEY_TRK)))) {
-        arp_shortcut(ui, kb);
+    } else if (arp_view || arp_pending) {
+        arp_shortcut(kb);
     } else if (kb && !g_kb && ui && BYTE(vp_ed_grid_rec(ui)) && !BYTE(vp_ed_key_down(DK_KEY_FUNC))) {
         int32_t s = vp_ed_held_step(ui);
         if (s >= 0)

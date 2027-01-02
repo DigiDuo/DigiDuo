@@ -288,15 +288,21 @@ int vp_chord_shortcut(uint32_t k, uint32_t flags)
         return 1;
     }
     if (!(flags & DK_UI_KEY_DOWN) || !g_polling || g_view || ch_page || arp_view || arp_pending ||
-        !keyboard || BYTE(vp_ed_key_down(DK_KEY_TRK)))
+        !keyboard)
         return 0;
     int func = BYTE(vp_ed_key_down(DK_KEY_FUNC));
-    if (k == DK_KEY_KEYBOARD ? !func : (func || !BYTE(vp_ed_key_down(DK_KEY_KEYBOARD))))
+    int trk = BYTE(vp_ed_key_down(DK_KEY_TRK));
+    if (k == DK_KEY_KEYBOARD ? !(func || trk) : (func || trk || !BYTE(vp_ed_key_down(DK_KEY_KEYBOARD))))
         return 0;
     uint32_t ui = vp_ed_ui_states();
     if (!ui || !arp_audio(arp_active_track()))
         return 0;
-    if (k == DK_KEY_KEYBOARD)
+    /* Capture only KB. A temporary overlay can swallow the TRK release
+       when both keys come up together, leaving trigs in track select. */
+    if (trk) {
+        arp_pending = arp_active_track() + 1;
+        arp_pressed_at = dkrt_blocks();
+    } else if (k == DK_KEY_KEYBOARD)
         ch_opening = 1;
     else if (BYTE(vp_ed_grid_rec(ui)))
         return 0;

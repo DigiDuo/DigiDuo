@@ -9,7 +9,6 @@ static int8_t arp_counts[9];
 static arp_config clipboard;
 static uint64_t arp_down;
 static dk_key arp_exit_key;
-static dk_ui_view *arp_capture;
 static uint32_t arp_pressed_at;
 static unsigned arp_pending;
 static uint8_t *arp_keyboard;
@@ -289,20 +288,7 @@ void vp_arp_open(unsigned track)
 }
 
 /* UI task only. Never toggle on the way into the editor. */
-static void capture_draw(void *arg, const dk_canvas *c)
-{
-    (void)arg;
-    (void)c;
-}
-
-static int32_t capture_key(void *arg, dk_key k, uint32_t flags)
-{
-    (void)arg;
-    (void)flags;
-    return k == DK_KEY_KEYBOARD;
-}
-
-static void arp_shortcut(uint32_t ui, uint32_t kb)
+static void arp_shortcut(uint32_t kb)
 {
     if (arp_view) {
         /* The stock pattern and song popups take over the key release. */
@@ -318,25 +304,10 @@ static void arp_shortcut(uint32_t ui, uint32_t kb)
         }
         return;
     }
-    if (!arp_pending) {
-        unsigned t = arp_active_track();
-        if (!arp_audio(t))
-            return;
-        static const dk_ui_view_desc capture = {
-            .flags = DK_UI_KEY_OVERLAY, .draw = capture_draw, .key = capture_key};
-        arp_capture = dk_ui_view_open(dk_ui_core_handle(), &capture);
-        if (!arp_capture)
-            return;
-        arp_pending = t + 1;
-        arp_pressed_at = dkrt_blocks();
-        ((uint8_t *)ui)[UI_KB_HELD] = 0;
-        return;
-    }
     unsigned track = arp_pending - 1;
     int hold = arp_held(arp_pressed_at, dkrt_blocks());
     if (kb && !hold)
         return;
-    dk_ui_view_close(arp_capture);
     arp_pending = 0;
     if (track != arp_active_track() || !arp_audio(track))
         return;
